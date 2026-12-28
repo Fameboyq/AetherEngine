@@ -20,8 +20,10 @@ use tao::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
 use tao::platform::windows::WindowExtWindows;
-use tao::window::WindowBuilder;
+use tao::window::{Icon as WindowIcon, WindowBuilder};
 use wry::{Rect, WebContext, WebView, WebViewBuilder};
+
+const APP_ICON_RGBA_64: &[u8] = include_bytes!("../assets/icon_64.rgba");
 
 use crate::models::{
     ActivePlayback, AppSettings, AppSnapshot, CreateWallpaperRequest, EngineTelemetry, FitMode,
@@ -114,8 +116,10 @@ fn main() {
     let data_root = library::app_data_root();
 
     // 2. Create Frameless AetherEngine Studio Window FIRST so the UI appears immediately
+    let app_window_icon = WindowIcon::from_rgba(APP_ICON_RGBA_64.to_vec(), 64, 64).ok();
     let studio_window = WindowBuilder::new()
         .with_title("AetherEngine")
+        .with_window_icon(app_window_icon)
         .with_decorations(false)
         .with_inner_size(LogicalSize::new(1240.0, 780.0))
         .with_min_inner_size(LogicalSize::new(900.0, 600.0))

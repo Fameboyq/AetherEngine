@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/icon.png" alt="AetherEngine Icon" width="88" />
+
 # AetherEngine
 
 **Ultra-lightweight, open-source live wallpaper engine & community workshop for Windows — written in Rust.**

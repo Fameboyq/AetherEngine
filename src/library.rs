@@ -34,7 +34,22 @@ pub fn settings_path() -> PathBuf {
 pub fn load_settings() -> AppSettings {
     let path = settings_path();
     if let Ok(raw) = fs::read_to_string(&path) {
-        if let Ok(parsed) = serde_json::from_str::<AppSettings>(&raw) {
+        if let Ok(mut parsed) = serde_json::from_str::<AppSettings>(&raw) {
+            // Auto-migrate legacy FameGithub registry URLs to the live Fameboyq/AetherEngine repo
+            let mut migrated = false;
+            if parsed.workshop_registry_url.contains("FameGithub/AetherEngine") {
+                parsed.workshop_registry_url = parsed
+                    .workshop_registry_url
+                    .replace("FameGithub/AetherEngine", "Fameboyq/AetherEngine");
+                migrated = true;
+            }
+            if parsed.github_repo == "FameGithub/AetherEngine" || parsed.github_repo.is_empty() {
+                parsed.github_repo = "Fameboyq/AetherEngine".to_string();
+                migrated = true;
+            }
+            if migrated {
+                let _ = save_settings(&parsed);
+            }
             return parsed;
         }
     }
