@@ -16,12 +16,12 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
-use tao::dpi::LogicalSize;
+use tao::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
 use tao::platform::windows::WindowExtWindows;
 use tao::window::WindowBuilder;
-use wry::{WebContext, WebView, WebViewBuilder};
+use wry::{Rect, WebContext, WebView, WebViewBuilder};
 
 use crate::models::{
     ActivePlayback, AppSettings, AppSnapshot, CreateWallpaperRequest, EngineTelemetry, FitMode,
@@ -105,53 +105,9 @@ fn main() {
     // 1. Create Native Windows System Tray
     let tray_handles = tray::create_tray().ok();
 
-    // 2. Create Desktop Wallpaper Host Window (attached behind desktop icons via Progman/WorkerW)
-    let wallpaper_window = WindowBuilder::new()
-        .with_title("AetherEngine Wallpaper Surface")
-        .with_decorations(false)
-        .with_resizable(false)
-        .with_visible(false)
-        .build(&event_loop)
-        .expect("Failed to create wallpaper host window");
-
-    let wallpaper_hwnd = wallpaper_window.hwnd();
-    let attached = desktop::attach_wallpaper_to_desktop(
-        wallpaper_hwnd,
-        active_rect.0,
-        active_rect.1,
-        active_rect.2,
-        active_rect.3,
-    );
-    {
-        let mut st = state.lock().unwrap();
-        st.desktop_attached = attached;
-        st.telemetry.desktop_attached = attached;
-    }
-
-    // Separate WebView2 user-data folders so both windows run cleanly without profile lock conflicts
     let data_root = library::app_data_root();
-    let mut wp_web_ctx = WebContext::new(Some(data_root.join("wv2_wallpaper")));
-    let wp_root_for_wp = wp_root.clone();
-    let initial_wp_url = playback
-        .wallpaper_id
-        .as_deref()
-        .map(|id| build_player_url(id, &playback))
-        .unwrap_or_else(|| "about:blank".to_string());
 
-    let wallpaper_webview = WebViewBuilder::with_web_context(&mut wp_web_ctx)
-        .with_custom_protocol("aether".into(), move |_id, req| {
-            protocol::handle_protocol_request(req, &wp_root_for_wp)
-        })
-        .with_autoplay(true)
-        .with_url(&initial_wp_url)
-        .build(&wallpaper_window)
-        .expect("Failed to create wallpaper WebView2");
-
-    if playback.wallpaper_id.is_some() {
-        state.lock().unwrap().telemetry.active_wallpapers = 1;
-    }
-
-    // 3. Create AetherEngine Studio Window
+    // 2. Create AetherEngine Studio Window FIRST so the UI appears immediately
     let studio_window = WindowBuilder::new()
         .with_title("AetherEngine")
         .with_inner_size(LogicalSize::new(1280.0, 800.0))
@@ -177,6 +133,69 @@ fn main() {
         .with_url("http://aether.localhost/")
         .build(&studio_window)
         .expect("Failed to create Studio WebView2");
+
+    // 3. Create Desktop Wallpaper Host Window as a normal top-level window FIRST,
+    //    initialize WebView2 (avoids cross-process SetParent/WorkerW COM deadlock!),
+    //    and THEN attach it behind desktop icons via Progman/WorkerW.
+    let wallpaper_window = WindowBuilder::new()
+        .with_title("AetherEngine Wallpaper Surface")
+        .with_inner_size(PhysicalSize::new(
+            active_rect.2.max(640) as u32,
+            active_rect.3.max(360) as u32,
+        ))
+        .with_decorations(false)
+        .with_resizable(false)
+        .with_visible(false)
+        .build(&event_loop)
+        .expect("Failed to create wallpaper host window");
+
+    let wallpaper_hwnd = wallpaper_window.hwnd();
+
+    let mut wp_web_ctx = WebContext::new(Some(data_root.join("wv2_wallpaper")));
+    let wp_root_for_wp = wp_root.clone();
+    let initial_wp_url = playback
+        .wallpaper_id
+        .as_deref()
+        .map(|id| build_player_url(id, &playback))
+        .unwrap_or_else(|| "about:blank".to_string());
+
+    let wallpaper_webview = WebViewBuilder::with_web_context(&mut wp_web_ctx)
+        .with_custom_protocol("aether".into(), move |_id, req| {
+            protocol::handle_protocol_request(req, &wp_root_for_wp)
+        })
+        .with_autoplay(true)
+        .with_url(&initial_wp_url)
+        .build(&wallpaper_window)
+        .expect("Failed to create wallpaper WebView2");
+
+    let attached = desktop::attach_wallpaper_to_desktop(
+        wallpaper_hwnd,
+        active_rect.0,
+        active_rect.1,
+        active_rect.2,
+        active_rect.3,
+    );
+    let _ = wallpaper_webview.set_bounds(Rect {
+        position: PhysicalPosition::new(0, 0).into(),
+        size: PhysicalSize::new(
+            active_rect.2.max(1) as u32,
+            active_rect.3.max(1) as u32,
+        )
+        .into(),
+    });
+    {
+        let mut st = state.lock().unwrap();
+        st.desktop_attached = attached;
+        st.telemetry.desktop_attached = attached;
+        if playback.wallpaper_id.is_some() {
+            st.telemetry.active_wallpapers = 1;
+        }
+    }
+
+    if !start_minimized {
+        studio_window.set_visible(true);
+        studio_window.set_focus();
+    }
 
     // 4. Spawn ultra-low-overhead background timers (System auto-pause monitor, tray poller, smooth cursor forwarding)
     spawn_background_tickers(proxy.clone());
@@ -455,6 +474,10 @@ fn handle_ipc(
             };
 
             desktop::reposition_wallpaper(wallpaper_hwnd, rect.0, rect.1, rect.2, rect.3);
+            let _ = wallpaper_webview.set_bounds(Rect {
+                position: PhysicalPosition::new(0, 0).into(),
+                size: PhysicalSize::new(rect.2.max(1) as u32, rect.3.max(1) as u32).into(),
+            });
             let _ = wallpaper_webview.load_url(&url);
 
             send_ipc_reply(
@@ -538,6 +561,10 @@ fn handle_ipc(
 
             if let Some(rect) = reload_rect {
                 desktop::reposition_wallpaper(wallpaper_hwnd, rect.0, rect.1, rect.2, rect.3);
+                let _ = wallpaper_webview.set_bounds(Rect {
+                    position: PhysicalPosition::new(0, 0).into(),
+                    size: PhysicalSize::new(rect.2.max(1) as u32, rect.3.max(1) as u32).into(),
+                });
             }
             let _ = wallpaper_webview.evaluate_script(&format!(
                 "window.__aetherSetSpeed && window.__aetherSetSpeed({speed});\
