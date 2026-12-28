@@ -1,0 +1,53 @@
+name: Workshop Wallpaper Submission
+description: Submit a new live wallpaper (.aether package) to the AetherEngine Community Workshop
+title: "[Workshop] "
+labels: ["workshop", "submission"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for contributing to the **AetherEngine Community Workshop**!
+        Export your `.aether` package from AetherEngine's **Create** tab and fill in the fields below.
+  - type: input
+    id: name
+    attributes:
+      label: Wallpaper Name
+      placeholder: "e.g. Cyber Tokyo Rain 4K"
+    validations:
+      required: true
+  - type: input
+    id: author
+    attributes:
+      label: Author / GitHub Handle
+      placeholder: "e.g. FameGithub"
+    validations:
+      required: true
+  - type: dropdown
+    id: type
+    attributes:
+      label: Wallpaper Type
+      options:
+        - video
+        - shader
+        - html
+    validations:
+      required: true
+  - type: input
+    id: download_url
+    attributes:
+      label: Direct Download URL (.aether or .mp4/.webm)
+      placeholder: "https://github.com/user/repo/releases/download/v1.0/my-wall.aether"
+    validations:
+      required: true
+  - type: input
+    id: tags
+    attributes:
+      label: Tags (comma separated)
+      placeholder: "Video, 4K, Gaming, Minimal"
+  - type: textarea
+    id: description
+    attributes:
+      label: Description & Preview
+      placeholder: "Describe your wallpaper and drag & drop a screenshot or GIF preview here."
+    validations:
+      required: true
