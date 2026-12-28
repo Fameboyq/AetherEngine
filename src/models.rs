@@ -130,10 +130,30 @@ pub struct AppSettings {
     pub last_wallpaper_id: Option<String>,
     #[serde(default = "default_monitor_target")]
     pub last_monitor_target: String,
+    #[serde(default = "default_theme")]
+    pub theme: String,
+    #[serde(default = "default_font")]
+    pub font_family: String,
+    #[serde(default = "default_github_repo")]
+    pub github_repo: String,
+    #[serde(default)]
+    pub github_token: String,
 }
 
 fn default_monitor_target() -> String {
     "primary".to_string()
+}
+
+fn default_theme() -> String {
+    "default-dark".to_string()
+}
+
+fn default_font() -> String {
+    "system".to_string()
+}
+
+fn default_github_repo() -> String {
+    "Fameboyq/AetherEngine".to_string()
 }
 
 impl Default for AppSettings {
@@ -148,10 +168,14 @@ impl Default for AppSettings {
             fps_limit: 60,
             language: "ru".to_string(),
             workshop_registry_url:
-                "https://raw.githubusercontent.com/FameGithub/AetherEngine/main/workshop/catalog.json"
+                "https://raw.githubusercontent.com/Fameboyq/AetherEngine/main/workshop/catalog.json"
                     .to_string(),
             last_wallpaper_id: Some("builtin-aether-flow".to_string()),
             last_monitor_target: "primary".to_string(),
+            theme: default_theme(),
+            font_family: default_font(),
+            github_repo: default_github_repo(),
+            github_token: String::new(),
         }
     }
 }

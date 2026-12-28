@@ -61,7 +61,7 @@ Most live wallpaper apps either sit behind paywalls, bundle a heavy Chromium run
 
 ### Compile & Run
 ```powershell
-git clone https://github.com/FameGithub/AetherEngine.git
+git clone https://github.com/Fameboyq/AetherEngine.git
 cd AetherEngine
 cargo run --release
 ```

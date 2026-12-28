@@ -32,13 +32,47 @@
     }
   };
 
+  // Antigravity-style Themes & Fonts
+  const THEMES = [
+    { id: 'default-dark', name: 'Default Dark', swatch: '#FAFAFA' },
+    { id: 'legacy-dark', name: 'Legacy Dark', swatch: '#9CA3AF' },
+    { id: 'catppuccin', name: 'Catppuccin', swatch: '#CBA6F7' },
+    { id: 'dracula', name: 'Dracula', swatch: '#BD93F9' },
+    { id: 'everforest', name: 'Everforest', swatch: '#A7C080' },
+    { id: 'gruvbox', name: 'Gruvbox Material', swatch: '#E78A4E' },
+    { id: 'monokai', name: 'Monokai', swatch: '#A6E22E' },
+    { id: 'nord', name: 'Nord', swatch: '#88C0D0' },
+    { id: 'one-dark-pro', name: 'One Dark Pro', swatch: '#61AFEF' },
+    { id: 'tokyo-night', name: 'Tokyo Night', swatch: '#7AA2F7' },
+    { id: 'solarized-dark', name: 'Solarized Dark', swatch: '#2AA198' },
+    { id: 'vesper', name: 'Vesper', swatch: '#FFC799' },
+  ];
+
+  const FONTS = [
+    { id: 'system', name: 'System UI' },
+    { id: 'inter', name: 'Inter' },
+    { id: 'segoe', name: 'Segoe UI Variable' },
+    { id: 'mono', name: 'JetBrains Mono' },
+  ];
+
+  const ICON_CHECK = `<svg class="ag-item-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+  const ICON_PAUSE = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1.2"/><rect x="14" y="4" width="4" height="16" rx="1.2"/></svg>`;
+  const ICON_PLAY = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
+  const ICON_MUTED = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>`;
+  const ICON_VOLUME = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
+
   const I18N = {
     ru: {
       nav_library: 'Мои обои',
       nav_workshop: 'Мастерская',
-      nav_create: 'Создать',
+      nav_create: 'Создать и залить',
       nav_displays: 'Мониторы',
       nav_settings: 'Настройки',
+      lbl_theme: 'Тема оформления',
+      lbl_theme_desc: '12 цветовых палитр с мгновенным переключением',
+      lbl_font: 'Шрифт интерфейса',
+      lbl_font_desc: 'Гарнитура текста во всём приложении',
+      set_appear_title: 'Внешний вид',
       filter_all: 'Все',
       filter_video: 'Видео',
       filter_shader: 'Шейдеры',
@@ -54,12 +88,11 @@
       fit_cover: 'Заполнить',
       fit_contain: 'Вписать',
       fit_stretch: 'Растянуть',
-      btn_export_pkg: 'Экспорт .aether',
-      btn_share_ws: 'Поделиться',
+      btn_export_pkg: '.aether',
+      btn_share_ws: 'Залить',
       btn_install_url: 'По ссылке',
-      btn_upload_yours: 'Загрузить',
-      create_title: 'Создать обои',
-      btn_publish_github: 'Отправить в GitHub',
+      btn_upload_yours: 'Залить обои',
+      create_title: 'Создать и залить',
       ctype_video: 'Видео / GIF',
       ctype_shader: 'GLSL Шейдер',
       lbl_source_file: 'Файл',
@@ -73,7 +106,8 @@
       lbl_tags: 'Теги',
       lbl_resolution: 'Разрешение',
       chk_export_pkg: 'Собрать портативный пакет .aether для отправки друзьям',
-      btn_build_save: 'Создать и добавить',
+      btn_build_save: 'Сохранить в библиотеку',
+      btn_build_upload: 'Собрать и залить в Мастерскую',
       btn_open_exports: 'Папка экспортов',
       lbl_live_preview: 'Предпросмотр',
       btn_capture_thumb: 'Снять кадр',
@@ -96,7 +130,9 @@
       set_tray_title: 'Сворачивать в трей при закрытии',
       set_tray_desc: 'Обои остаются активными после закрытия окна',
       set_lang_title: 'Язык / Language',
-      set_ws_title: 'Мастерская (GitHub)',
+      set_ws_title: 'Мастерская и публикация (GitHub)',
+      set_gh_repo: 'Репозиторий Мастерской (owner/repo)',
+      set_gh_token: 'GitHub Token (опционально — для прямой заливки без браузера)',
       set_reg_url: 'URL реестра catalog.json',
       btn_save: 'Сохранить',
       set_folder_title: 'Папка с обоями',
@@ -112,7 +148,7 @@
       status_idle: 'Остановлено',
       ws_install: 'Установить',
       ws_installing: 'Загрузка...',
-      ws_installed: 'Открыть',
+      ws_installed: 'Применить',
       search_lib_ph: 'Поиск... (Ctrl+K)',
       search_ws_ph: 'Поиск в мастерской...',
       empty_title: 'Ничего не найдено',
@@ -122,6 +158,8 @@
       mon_active: 'Активен',
       mon_use: 'Выбрать',
       live_badge: 'Активно',
+      uploaded_ok: 'Опубликовано в GitHub Workshop!',
+      upload_browser: 'Пакет .aether готов — открыл форму публикации на GitHub',
       ws_desc_map: {
         'ws-neon-horizon': 'Перспективная ретро-сетка и солнечный диск с реакцией на курсор в 60 FPS.',
         'ws-arctic-waves': 'Шесть плавных атмосферных волн на тёмном фоне с минимальной нагрузкой на GPU.',
@@ -132,9 +170,14 @@
     en: {
       nav_library: 'Library',
       nav_workshop: 'Workshop',
-      nav_create: 'Create',
+      nav_create: 'Create & Upload',
       nav_displays: 'Displays',
       nav_settings: 'Settings',
+      lbl_theme: 'Theme',
+      lbl_theme_desc: '12 curated themes with instant switching',
+      lbl_font: 'Interface Font',
+      lbl_font_desc: 'Typeface used across the application',
+      set_appear_title: 'Appearance',
       filter_all: 'All',
       filter_video: 'Video',
       filter_shader: 'Shaders',
@@ -150,12 +193,11 @@
       fit_cover: 'Cover',
       fit_contain: 'Contain',
       fit_stretch: 'Stretch',
-      btn_export_pkg: 'Export .aether',
-      btn_share_ws: 'Share',
+      btn_export_pkg: '.aether',
+      btn_share_ws: 'Upload',
       btn_install_url: 'From URL',
       btn_upload_yours: 'Upload',
-      create_title: 'Create Wallpaper',
-      btn_publish_github: 'Submit to GitHub',
+      create_title: 'Create & Upload',
       ctype_video: 'Video / GIF',
       ctype_shader: 'GLSL Shader',
       lbl_source_file: 'File',
@@ -169,7 +211,8 @@
       lbl_tags: 'Tags',
       lbl_resolution: 'Resolution',
       chk_export_pkg: 'Also build a portable .aether package to share with friends',
-      btn_build_save: 'Create & Add',
+      btn_build_save: 'Save to Library',
+      btn_build_upload: 'Build & Upload to Workshop',
       btn_open_exports: 'Exports Folder',
       lbl_live_preview: 'Preview',
       btn_capture_thumb: 'Capture Frame',
@@ -192,7 +235,9 @@
       set_tray_title: 'Minimize to tray on close',
       set_tray_desc: 'Keep live wallpapers active after closing the window',
       set_lang_title: 'Language / Язык',
-      set_ws_title: 'Workshop (GitHub)',
+      set_ws_title: 'Workshop & Publishing (GitHub)',
+      set_gh_repo: 'Workshop Repository (owner/repo)',
+      set_gh_token: 'GitHub Token (optional — for direct 1-click upload without browser)',
       set_reg_url: 'Registry catalog.json URL',
       btn_save: 'Save',
       set_folder_title: 'Wallpapers folder',
@@ -218,6 +263,8 @@
       mon_active: 'Active',
       mon_use: 'Select',
       live_badge: 'Active',
+      uploaded_ok: 'Published to GitHub Workshop!',
+      upload_browser: 'Exported .aether — opened GitHub submission page',
       ws_desc_map: {},
     },
   };
@@ -225,7 +272,6 @@
   function lang() {
     return state.settings?.language === 'en' ? 'en' : 'ru';
   }
-
   function t(key) {
     const l = lang();
     return (I18N[l] && I18N[l][key]) || I18N.en[key] || key;
@@ -245,13 +291,7 @@
     workshopTag: 'all',
     workshopQuery: '',
     installingWsIds: new Set(),
-    creator: {
-      type: 'video',
-      filePath: null,
-      fileName: null,
-      previewUrl: null,
-      thumbnailDataUrl: null,
-    },
+    creator: { type: 'video', filePath: null, fileName: null, previewUrl: null, thumbnailDataUrl: null },
   };
 
   const DEFAULT_SHADER = `void mainImage(out vec4 fragColor, in vec2 fragCoord) {
@@ -286,6 +326,7 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
     try {
       const snap = await invoke('get_snapshot');
       applySnapshot(snap);
+      applyThemeAndFont();
       applyTranslations();
       renderAll();
     } catch (e) {
@@ -301,11 +342,88 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
     state.playback = snap.playback;
     state.settings = snap.settings;
     state.telemetry = snap.telemetry;
-
     if (!state.selectedId || !state.wallpapers.some((w) => w.id === state.selectedId)) {
       state.selectedId =
         state.playback?.wallpaper_id || (state.wallpapers[0] ? state.wallpapers[0].id : null);
     }
+  }
+
+  function applyThemeAndFont() {
+    const themeId = state.settings?.theme || 'default-dark';
+    const fontId = state.settings?.font_family || 'system';
+    document.documentElement.setAttribute('data-theme', themeId);
+    document.documentElement.setAttribute('data-font', fontId);
+    renderThemeMenus();
+    renderFontMenu();
+  }
+
+  function renderThemeMenus() {
+    const activeId = state.settings?.theme || 'default-dark';
+    const activeTheme = THEMES.find((x) => x.id === activeId) || THEMES[0];
+
+    document.getElementById('dd-theme-label').textContent = activeTheme.name;
+    document.getElementById('dd-theme-swatch').style.background = activeTheme.swatch;
+
+    const markup = THEMES.map(
+      (th) => `
+        <button class="ag-item ${th.id === activeId ? 'selected' : ''}" role="option" data-theme-pick="${th.id}">
+          <span class="ag-swatch" style="background:${th.swatch}"></span>
+          <span>${esc(th.name)}</span>
+          ${ICON_CHECK}
+        </button>
+      `
+    ).join('');
+
+    ['dd-theme-menu', 'rail-theme-menu'].forEach((menuId) => {
+      const menu = document.getElementById(menuId);
+      menu.innerHTML = markup;
+      menu.querySelectorAll('[data-theme-pick]').forEach((btn) => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const chosen = btn.getAttribute('data-theme-pick');
+          closeAllMenus();
+          if (!state.settings) return;
+          state.settings.theme = chosen;
+          applyThemeAndFont();
+          await persistSettings(state.settings);
+        });
+      });
+    });
+  }
+
+  function renderFontMenu() {
+    const activeId = state.settings?.font_family || 'system';
+    const activeFont = FONTS.find((x) => x.id === activeId) || FONTS[0];
+    document.getElementById('dd-font-label').textContent = activeFont.name;
+
+    const menu = document.getElementById('dd-font-menu');
+    menu.innerHTML = FONTS.map(
+      (f) => `
+        <button class="ag-item ${f.id === activeId ? 'selected' : ''}" role="option" data-font-pick="${f.id}">
+          <span>${esc(f.name)}</span>
+          ${ICON_CHECK}
+        </button>
+      `
+    ).join('');
+
+    menu.querySelectorAll('[data-font-pick]').forEach((btn) => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const chosen = btn.getAttribute('data-font-pick');
+        closeAllMenus();
+        if (!state.settings) return;
+        state.settings.font_family = chosen;
+        applyThemeAndFont();
+        await persistSettings(state.settings);
+      });
+    });
+  }
+
+  function closeAllMenus() {
+    ['dd-theme-menu', 'dd-font-menu', 'rail-theme-menu'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    });
   }
 
   function applyTranslations() {
@@ -329,9 +447,6 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
     if (state.workshopCatalog) renderWorkshopGrid();
   }
 
-  // =========================================================================
-  // Topbar Telemetry & Bottom Player Bar
-  // =========================================================================
   function renderStatusBar() {
     const dot = document.getElementById('engine-status-dot');
     const lbl = document.getElementById('engine-status-text');
@@ -373,13 +488,15 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
       lbl.textContent = t('status_live');
     }
 
+    const isPaused = Boolean(pb?.paused_manual || pb?.paused_auto);
+    pauseBtn.innerHTML = isPaused ? ICON_PLAY : ICON_PAUSE;
     pauseBtn.classList.toggle('active', Boolean(pb?.paused_manual));
-    muteBtn.classList.toggle('active', Boolean(pb && !pb.muted));
+
+    const isMuted = !pb || pb.muted;
+    muteBtn.innerHTML = isMuted ? ICON_MUTED : ICON_VOLUME;
+    muteBtn.classList.toggle('active', !isMuted);
   }
 
-  // =========================================================================
-  // Library & Inspector
-  // =========================================================================
   function renderLibraryGrid() {
     const grid = document.getElementById('library-grid');
     const q = state.libraryQuery.trim().toLowerCase();
@@ -483,11 +600,9 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
     if (!pb) return;
     document.getElementById('insp-speed').value = String(pb.speed);
     document.getElementById('insp-speed-val').textContent = `${Number(pb.speed).toFixed(2)}×`;
-
     const volPct = Math.round((pb.muted ? 0 : pb.volume) * 100);
     document.getElementById('insp-volume').value = String(volPct);
     document.getElementById('insp-vol-val').textContent = `${volPct}%`;
-
     document.querySelectorAll('#insp-fit-group .tab-btn').forEach((btn) => {
       btn.classList.toggle('active', btn.getAttribute('data-fit') === pb.fit_mode);
     });
@@ -510,9 +625,6 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
     }
   }
 
-  // =========================================================================
-  // Workshop (Real Artwork + Clean Formatting)
-  // =========================================================================
   async function loadWorkshop() {
     const grid = document.getElementById('workshop-grid');
     grid.innerHTML = `<div class="empty-state"><h3>...</h3></div>`;
@@ -594,12 +706,10 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
         const wsId = btn.getAttribute('data-ws-id');
         const entry = (state.workshopCatalog?.items || []).find((i) => i.id === wsId);
         if (!entry) return;
-
         if (state.wallpapers.some((w) => w.id === entry.id)) {
           await applyWallpaperById(entry.id);
           return;
         }
-
         state.installingWsIds.add(wsId);
         renderWorkshopGrid();
         try {
@@ -619,20 +729,15 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
     });
   }
 
-  // =========================================================================
-  // Creator Studio
-  // =========================================================================
   let shaderAnimId = null;
 
   function switchCreatorType(type) {
     state.creator.type = type;
     state.creator.thumbnailDataUrl = null;
     document.getElementById('creator-thumb-status').textContent = t('thumb_auto');
-
     document.querySelectorAll('#creator-type-tabs .tab-btn').forEach((b) => {
       b.classList.toggle('active', b.getAttribute('data-ctype') === type);
     });
-
     const fileSec = document.getElementById('creator-file-section');
     const codeSec = document.getElementById('creator-code-section');
     const codeEl = document.getElementById('creator-code');
@@ -743,7 +848,6 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
     const ctx = out.getContext('2d');
     const v = document.querySelector('#creator-stage video');
     const glc = document.getElementById('creator-gl-canvas');
-
     if (v && v.readyState >= 2) {
       ctx.drawImage(v, 0, 0, 640, 360);
       state.creator.thumbnailDataUrl = out.toDataURL('image/jpeg', 0.86);
@@ -761,9 +865,62 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
     showToast(t('stage_placeholder'), 'error');
   }
 
-  // =========================================================================
-  // Displays & Settings
-  // =========================================================================
+  async function buildFromCreator(alsoPublish) {
+    if (!state.creator.thumbnailDataUrl && (state.creator.type === 'video' || state.creator.type === 'shader')) {
+      try {
+        const out = document.createElement('canvas');
+        out.width = 640;
+        out.height = 360;
+        const ctx = out.getContext('2d');
+        const v = document.querySelector('#creator-stage video');
+        const glc = document.getElementById('creator-gl-canvas');
+        if (v && v.readyState >= 2) {
+          ctx.drawImage(v, 0, 0, 640, 360);
+          state.creator.thumbnailDataUrl = out.toDataURL('image/jpeg', 0.85);
+        } else if (glc) {
+          ctx.drawImage(glc, 0, 0, 640, 360);
+          state.creator.thumbnailDataUrl = out.toDataURL('image/jpeg', 0.85);
+        }
+      } catch (_) {}
+    }
+
+    const res = await invoke('create_wallpaper', {
+      name: document.getElementById('creator-name').value.trim(),
+      author: document.getElementById('creator-author').value.trim() || 'Fameboyq',
+      description: document.getElementById('creator-desc').value.trim(),
+      type: state.creator.type,
+      tags: document.getElementById('creator-tags').value.split(',').map((s) => s.trim()).filter(Boolean),
+      source_file_path: state.creator.filePath,
+      shader_code: state.creator.type === 'shader' ? document.getElementById('creator-code').value : null,
+      html_code: state.creator.type === 'html' ? document.getElementById('creator-code').value : null,
+      thumbnail_data_url: state.creator.thumbnailDataUrl,
+      resolution: document.getElementById('creator-res').value.trim() || '1920x1080',
+      fps: parseInt(document.getElementById('creator-fps').value, 10) || 60,
+      export_package: alsoPublish || document.getElementById('creator-export-pkg').checked,
+    });
+
+    const snap = await invoke('get_snapshot');
+    applySnapshot(snap);
+    state.selectedId = res.wallpaper.id;
+    renderAll();
+
+    if (alsoPublish) {
+      const wp = res.wallpaper;
+      const pubRes = await invoke('open_github_submission', {
+        wallpaper_id: wp.id,
+        name: wp.name,
+        author: wp.author,
+        type: wp.type,
+        tags: wp.tags || [],
+        description: wp.description || '',
+      });
+      showToast(pubRes.mode === 'direct_api' ? t('uploaded_ok') : t('upload_browser'));
+    } else {
+      showToast(res.wallpaper.name);
+    }
+    switchView('library');
+  }
+
   function renderDisplays() {
     const stage = document.getElementById('monitor-stage');
     const list = document.getElementById('monitor-list');
@@ -821,11 +978,25 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
     document.getElementById('set-tray').checked = s.minimize_to_tray;
     document.getElementById('set-language').value = s.language || 'ru';
     document.getElementById('set-registry-url').value = s.workshop_registry_url || '';
+    document.getElementById('set-github-repo').value = s.github_repo || 'Fameboyq/AetherEngine';
+    document.getElementById('set-github-token').value = s.github_token || '';
+    applyThemeAndFont();
   }
 
-  async function saveSettings() {
+  async function persistSettings(next) {
+    try {
+      state.settings = await invoke('update_settings', next);
+      applyThemeAndFont();
+      applyTranslations();
+      renderAll();
+    } catch (e) {
+      showToast(e.message, 'error');
+    }
+  }
+
+  async function saveSettingsFromForm() {
     if (!state.settings) return;
-    const next = {
+    await persistSettings({
       ...state.settings,
       auto_pause_fullscreen: document.getElementById('set-auto-fs').checked,
       auto_pause_battery: document.getElementById('set-auto-bat').checked,
@@ -835,21 +1006,12 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
       minimize_to_tray: document.getElementById('set-tray').checked,
       language: document.getElementById('set-language').value,
       workshop_registry_url: document.getElementById('set-registry-url').value.trim(),
-    };
-    try {
-      state.settings = await invoke('update_settings', next);
-      applyTranslations();
-      renderAll();
-    } catch (e) {
-      showToast(e.message, 'error');
-    }
+      github_repo: document.getElementById('set-github-repo').value.trim() || 'Fameboyq/AetherEngine',
+      github_token: document.getElementById('set-github-token').value.trim(),
+    });
   }
 
-  // =========================================================================
-  // Event Bindings
-  // =========================================================================
   function bindEvents() {
-    // Frameless window drag & controls
     document.querySelectorAll('[data-drag="true"]').forEach((el) => {
       el.addEventListener('mousedown', (e) => {
         if (e.button === 0 && e.detail === 1) invoke('win_drag');
@@ -860,10 +1022,25 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
     document.getElementById('win-max').addEventListener('click', () => invoke('win_toggle_max'));
     document.getElementById('win-close').addEventListener('click', () => invoke('win_close'));
 
-    // Slim rail navigation
     document.querySelectorAll('.rail-btn[data-view]').forEach((btn) => {
-      btn.addEventListener('click', () => switchView(btn.getAttribute('data-view')));
+      btn.addEventListener('click', () => {
+        closeAllMenus();
+        switchView(btn.getAttribute('data-view'));
+      });
     });
+
+    // Antigravity dropdown toggles
+    const toggleMenu = (menuId) => (e) => {
+      e.stopPropagation();
+      const target = document.getElementById(menuId);
+      const wasHidden = target.classList.contains('hidden');
+      closeAllMenus();
+      if (wasHidden) target.classList.remove('hidden');
+    };
+    document.getElementById('btn-rail-theme').addEventListener('click', toggleMenu('rail-theme-menu'));
+    document.getElementById('dd-theme-trigger').addEventListener('click', toggleMenu('dd-theme-menu'));
+    document.getElementById('dd-font-trigger').addEventListener('click', toggleMenu('dd-font-menu'));
+    window.addEventListener('click', closeAllMenus);
 
     window.addEventListener('keydown', (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -874,6 +1051,7 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
           document.getElementById('library-search').focus();
         }
       } else if (e.key === 'Escape') {
+        closeAllMenus();
         closeUrlModal();
       }
     });
@@ -881,16 +1059,14 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
     document.getElementById('btn-quick-lang').addEventListener('click', async () => {
       if (!state.settings) return;
       document.getElementById('set-language').value = lang() === 'ru' ? 'en' : 'ru';
-      await saveSettings();
+      await saveSettingsFromForm();
     });
 
-    // Bottom player bar
     document.getElementById('dock-btn-pause').addEventListener('click', async () => {
       if (!state.playback) return;
       state.playback = await invoke('update_playback', { paused_manual: !state.playback.paused_manual });
       renderStatusBar();
     });
-
     document.getElementById('dock-btn-mute').addEventListener('click', async () => {
       if (!state.playback) return;
       const muted = !state.playback.muted;
@@ -899,7 +1075,6 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
       renderStatusBar();
       syncInspectorControls();
     });
-
     document.getElementById('dock-btn-stop').addEventListener('click', async () => {
       state.playback = await invoke('stop_wallpaper');
       renderStatusBar();
@@ -907,7 +1082,6 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
       renderInspector();
     });
 
-    // Library
     document.querySelectorAll('#library-type-filter .tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('#library-type-filter .tab-btn').forEach((b) => b.classList.remove('active'));
@@ -916,12 +1090,10 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
         renderLibraryGrid();
       });
     });
-
     document.getElementById('library-search').addEventListener('input', (e) => {
       state.libraryQuery = e.target.value;
       renderLibraryGrid();
     });
-
     document.getElementById('btn-import-file').addEventListener('click', async () => {
       try {
         const res = await invoke('pick_import_file');
@@ -936,7 +1108,6 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
       }
     });
 
-    // Inspector
     document.getElementById('insp-btn-apply').addEventListener('click', () => {
       if (state.selectedId) applyWallpaperById(state.selectedId);
     });
@@ -971,16 +1142,22 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
         showToast(e.message, 'error');
       }
     });
-    document.getElementById('insp-btn-share').addEventListener('click', () => {
+    document.getElementById('insp-btn-share').addEventListener('click', async () => {
       const wp = state.wallpapers.find((w) => w.id === state.selectedId);
       if (!wp) return;
-      invoke('open_github_submission', {
-        name: wp.name,
-        author: wp.author,
-        type: wp.type,
-        tags: wp.tags || [],
-        description: wp.description || '',
-      });
+      try {
+        const res = await invoke('open_github_submission', {
+          wallpaper_id: wp.id,
+          name: wp.name,
+          author: wp.author,
+          type: wp.type,
+          tags: wp.tags || [],
+          description: wp.description || '',
+        });
+        showToast(res.mode === 'direct_api' ? t('uploaded_ok') : t('upload_browser'));
+      } catch (e) {
+        showToast(e.message, 'error');
+      }
     });
     document.getElementById('insp-btn-folder').addEventListener('click', () => {
       const wp = state.wallpapers.find((w) => w.id === state.selectedId);
@@ -1000,7 +1177,6 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
       }
     });
 
-    // Workshop
     document.getElementById('workshop-search').addEventListener('input', (e) => {
       state.workshopQuery = e.target.value;
       renderWorkshopGrid();
@@ -1039,7 +1215,6 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
       }
     });
 
-    // Creator Studio
     document.querySelectorAll('#creator-type-tabs .tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => switchCreatorType(btn.getAttribute('data-ctype')));
     });
@@ -1070,78 +1245,31 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
     document.getElementById('btn-capture-thumb').addEventListener('click', captureCreatorThumbnail);
     document.getElementById('btn-creator-build').addEventListener('click', async () => {
       const btn = document.getElementById('btn-creator-build');
-      if (!state.creator.thumbnailDataUrl && (state.creator.type === 'video' || state.creator.type === 'shader')) {
-        try {
-          const out = document.createElement('canvas');
-          out.width = 640;
-          out.height = 360;
-          const ctx = out.getContext('2d');
-          const v = document.querySelector('#creator-stage video');
-          const glc = document.getElementById('creator-gl-canvas');
-          if (v && v.readyState >= 2) {
-            ctx.drawImage(v, 0, 0, 640, 360);
-            state.creator.thumbnailDataUrl = out.toDataURL('image/jpeg', 0.85);
-          } else if (glc) {
-            ctx.drawImage(glc, 0, 0, 640, 360);
-            state.creator.thumbnailDataUrl = out.toDataURL('image/jpeg', 0.85);
-          }
-        } catch (_) {}
-      }
       btn.disabled = true;
-      try {
-        const res = await invoke('create_wallpaper', {
-          name: document.getElementById('creator-name').value.trim(),
-          author: document.getElementById('creator-author').value.trim() || 'Fame Github',
-          description: document.getElementById('creator-desc').value.trim(),
-          type: state.creator.type,
-          tags: document.getElementById('creator-tags').value.split(',').map((s) => s.trim()).filter(Boolean),
-          source_file_path: state.creator.filePath,
-          shader_code: state.creator.type === 'shader' ? document.getElementById('creator-code').value : null,
-          html_code: state.creator.type === 'html' ? document.getElementById('creator-code').value : null,
-          thumbnail_data_url: state.creator.thumbnailDataUrl,
-          resolution: document.getElementById('creator-res').value.trim() || '1920x1080',
-          fps: parseInt(document.getElementById('creator-fps').value, 10) || 60,
-          export_package: document.getElementById('creator-export-pkg').checked,
-        });
-        const snap = await invoke('get_snapshot');
-        applySnapshot(snap);
-        state.selectedId = res.wallpaper.id;
-        renderAll();
-        switchView('library');
-        showToast(res.wallpaper.name);
-      } catch (e) {
-        showToast(e.message, 'error');
-      } finally {
-        btn.disabled = false;
-      }
+      try { await buildFromCreator(false); } catch (e) { showToast(e.message, 'error'); } finally { btn.disabled = false; }
     });
-    document.getElementById('btn-creator-publish-gh').addEventListener('click', () => {
-      invoke('open_github_submission', {
-        name: document.getElementById('creator-name').value.trim() || 'My Live Wallpaper',
-        author: document.getElementById('creator-author').value.trim() || 'Fame Github',
-        type: state.creator.type,
-        tags: document.getElementById('creator-tags').value.split(',').map((s) => s.trim()).filter(Boolean),
-        description: document.getElementById('creator-desc').value.trim(),
-      });
+    document.getElementById('btn-creator-build-upload').addEventListener('click', async () => {
+      const btn = document.getElementById('btn-creator-build-upload');
+      btn.disabled = true;
+      try { await buildFromCreator(true); } catch (e) { showToast(e.message, 'error'); } finally { btn.disabled = false; }
     });
     document.getElementById('btn-creator-open-exports').addEventListener('click', () => {
       invoke('open_folder', { kind: 'exports' });
     });
 
-    // Displays
     document.getElementById('btn-span-all').addEventListener('click', async () => {
       state.playback = await invoke('update_playback', { monitor_target: 'all' });
       renderDisplays();
       renderInspector();
     });
 
-    // Settings
     ['set-auto-fs', 'set-auto-bat', 'set-mute-fs', 'set-mouse', 'set-autostart', 'set-tray', 'set-language'].forEach(
-      (id) => document.getElementById(id).addEventListener('change', saveSettings)
+      (id) => document.getElementById(id).addEventListener('change', saveSettingsFromForm)
     );
     document.getElementById('btn-save-registry').addEventListener('click', async () => {
-      await saveSettings();
+      await saveSettingsFromForm();
       loadWorkshop();
+      showToast(t('btn_save'));
     });
     document.getElementById('btn-open-wp-folder').addEventListener('click', () => invoke('open_folder', {}));
   }
@@ -1181,7 +1309,7 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
       el.style.opacity = '0';
       el.style.transition = 'opacity 160ms ease';
       setTimeout(() => el.remove(), 180);
-    }, 2800);
+    }, 3000);
   }
 
   function formatBytes(bytes) {

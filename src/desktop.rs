@@ -293,10 +293,10 @@ pub fn attach_wallpaper_to_desktop(
         let _ = SetWindowPos(
             hwnd,
             HWND_TOP,
-            pt.x,
-            pt.y,
-            width,
-            height,
+            pt.x - 1,
+            pt.y - 1,
+            width + 2,
+            height + 2,
             SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_FRAMECHANGED,
         );
         let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
@@ -321,10 +321,10 @@ pub fn reposition_wallpaper(hwnd_raw: isize, x: i32, y: i32, width: i32, height:
         let _ = SetWindowPos(
             hwnd,
             HWND_TOP,
-            pt.x,
-            pt.y,
-            width,
-            height,
+            pt.x - 1,
+            pt.y - 1,
+            width + 2,
+            height + 2,
             SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_FRAMECHANGED,
         );
         let mut client = RECT::default();

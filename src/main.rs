@@ -932,19 +932,79 @@ fn handle_ipc(
         }
 
         "open_github_submission" => {
-            let name = payload.get("name").and_then(|v| v.as_str()).unwrap_or("My Wallpaper");
-            let author = payload.get("author").and_then(|v| v.as_str()).unwrap_or("Fame Github");
-            let wp_type = payload.get("type").and_then(|v| v.as_str()).unwrap_or("video");
-            let desc = payload.get("description").and_then(|v| v.as_str()).unwrap_or("");
+            let name = payload.get("name").and_then(|v| v.as_str()).unwrap_or("My Wallpaper").to_string();
+            let author = payload.get("author").and_then(|v| v.as_str()).unwrap_or("Fameboyq").to_string();
+            let wp_type = payload.get("type").and_then(|v| v.as_str()).unwrap_or("video").to_string();
+            let desc = payload.get("description").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let wp_id = payload.get("wallpaper_id").and_then(|v| v.as_str()).map(|s| s.to_string());
             let tags: Vec<String> = payload
                 .get("tags")
                 .and_then(|v| v.as_array())
                 .map(|arr| arr.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect())
                 .unwrap_or_default();
 
-            let url = workshop::build_github_submission_url(name, author, wp_type, &tags, desc);
-            let _ = open::that(&url);
-            send_ipc_reply(studio_webview, id, true, json!({ "url": url }), None);
+            let (repo, token) = {
+                let st = state.lock().unwrap();
+                (st.settings.github_repo.clone(), st.settings.github_token.clone())
+            };
+
+            let root = wp_root.clone();
+            let p = proxy.clone();
+            thread::spawn(move || {
+                // Export package automatically if wallpaper_id is provided
+                let exported_pkg = wp_id.and_then(|wid| {
+                    let wp_dir = root.join(&wid);
+                    if wp_dir.is_dir() {
+                        let out = library::app_data_root().join("exports").join(format!("{wid}.aether"));
+                        if library::export_wallpaper_to_path(&wp_dir, &out).is_ok() {
+                            return Some(out);
+                        }
+                    }
+                    None
+                });
+
+                // If user provided a GitHub token AND we have an exported .aether package -> direct 1-click upload via GitHub API!
+                if !token.trim().is_empty() {
+                    if let Some(ref pkg_path) = exported_pkg {
+                        match workshop::publish_package_via_github_api(
+                            &repo, &token, pkg_path, &name, &author, &wp_type, &tags, &desc,
+                        ) {
+                            Ok(issue_url) => {
+                                let _ = open::that(&issue_url);
+                                let _ = p.send_event(UserEvent::IpcReply {
+                                    id,
+                                    ok: true,
+                                    data: json!({ "mode": "direct_api", "url": issue_url }),
+                                    error: None,
+                                });
+                                return;
+                            }
+                            Err(e) => {
+                                let _ = p.send_event(UserEvent::IpcReply {
+                                    id,
+                                    ok: false,
+                                    data: Value::Null,
+                                    error: Some(e),
+                                });
+                                return;
+                            }
+                        }
+                    }
+                }
+
+                // Fallback: open exports folder + pre-filled GitHub Workshop Submission form in browser
+                let url = workshop::build_github_submission_url(&repo, &name, &author, &wp_type, &tags, &desc, None);
+                if exported_pkg.is_some() {
+                    let _ = open::that(library::app_data_root().join("exports"));
+                }
+                let _ = open::that(&url);
+                let _ = p.send_event(UserEvent::IpcReply {
+                    id,
+                    ok: true,
+                    data: json!({ "mode": "browser", "url": url }),
+                    error: None,
+                });
+            });
         }
 
         "open_folder" => {

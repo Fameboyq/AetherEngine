@@ -197,17 +197,155 @@ fn install_community_preset(
 }
 
 /// Builds a pre-filled GitHub Workshop Submission URL so creators can share their `.aether` package in 1 click.
-pub fn build_github_submission_url(name: &str, author: &str, wp_type: &str, tags: &[String], desc: &str) -> String {
+pub fn build_github_submission_url(
+    repo: &str,
+    name: &str,
+    author: &str,
+    wp_type: &str,
+    tags: &[String],
+    desc: &str,
+    download_url: Option<&str>,
+) -> String {
+    let clean_repo = if repo.trim().is_empty() {
+        "Fameboyq/AetherEngine"
+    } else {
+        repo.trim()
+    };
     let title = format!("[Workshop] {} by {}", name, author);
     let tags_csv = tags.join(", ");
+    let dl_line = match download_url {
+        Some(u) if !u.is_empty() => format!("- **Download URL:** {u}\n"),
+        _ => "<!-- Drag & drop your exported .aether file here or paste a direct link -->\n".to_string(),
+    };
     let body = format!(
-        "### Wallpaper Submission\n\n- **Name:** {name}\n- **Author:** {author}\n- **Type:** {wp_type}\n- **Tags:** {tags_csv}\n- **Description:** {desc}\n\n### Package Attachment\nAttach your exported `.aether` file (or paste a GitHub Release link) below:\n\n<!-- Drag & drop your .aether file here -->\n"
+        "### Wallpaper Submission\n\n- **Name:** {name}\n- **Author:** {author}\n- **Type:** {wp_type}\n- **Tags:** {tags_csv}\n- **Description:** {desc}\n\n### Package\n{dl_line}"
     );
     format!(
-        "https://github.com/FameGithub/AetherEngine/issues/new?template=workshop_submission.yml&title={}&body={}",
+        "https://github.com/{clean_repo}/issues/new?template=workshop_submission.yml&title={}&body={}",
         urlencoding::encode(&title),
         urlencoding::encode(&body)
     )
+}
+
+/// Directly publishes a `.aether` package to GitHub Releases & creates a Workshop submission issue using a user's GitHub token.
+pub fn publish_package_via_github_api(
+    repo: &str,
+    token: &str,
+    package_path: &Path,
+    name: &str,
+    author: &str,
+    wp_type: &str,
+    tags: &[String],
+    desc: &str,
+) -> Result<String, String> {
+    let clean_repo = if repo.trim().is_empty() {
+        "Fameboyq/AetherEngine"
+    } else {
+        repo.trim()
+    };
+    let token = token.trim();
+    if token.is_empty() {
+        return Err("GitHub token is empty".to_string());
+    }
+    if !package_path.is_file() {
+        return Err("Exported .aether package file not found".to_string());
+    }
+
+    let client = Client::builder()
+        .user_agent("AetherEngine/0.1.0")
+        .timeout(Duration::from_secs(60))
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let file_name = package_path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("wallpaper.aether");
+    let slug: String = name
+        .to_lowercase()
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
+        .collect::<String>()
+        .trim_matches('-')
+        .to_string();
+    let tag = format!("ws-{}-{}", if slug.is_empty() { "pack" } else { &slug }, &Uuid::new_v4().simple().to_string()[..6]);
+
+    // 1. Create a lightweight Workshop release to host the .aether asset
+    let rel_resp = client
+        .post(format!("https://api.github.com/repos/{clean_repo}/releases"))
+        .header("Authorization", format!("Bearer {token}"))
+        .header("Accept", "application/vnd.github+json")
+        .json(&serde_json::json!({
+            "tag_name": tag,
+            "name": format!("Workshop: {name}"),
+            "body": format!("Community wallpaper **{name}** by **{author}**.\n\n{desc}"),
+            "draft": false,
+            "prerelease": false
+        }))
+        .send()
+        .map_err(|e| format!("GitHub Release request failed: {e}"))?;
+
+    if !rel_resp.status().is_success() {
+        let code = rel_resp.status().as_u16();
+        let text = rel_resp.text().unwrap_or_default();
+        return Err(format!("GitHub API error ({code}): {text}"));
+    }
+
+    let rel_json: serde_json::Value = rel_resp.json().map_err(|e| e.to_string())?;
+    let upload_tmpl = rel_json
+        .get("upload_url")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| "GitHub response missing upload_url".to_string())?;
+    let upload_base = upload_tmpl.split('{').next().unwrap_or(upload_tmpl);
+    let upload_url = format!("{upload_base}?name={}", urlencoding::encode(file_name));
+
+    // 2. Upload the .aether binary asset
+    let bytes = fs::read(package_path).map_err(|e| e.to_string())?;
+    let asset_resp = client
+        .post(&upload_url)
+        .header("Authorization", format!("Bearer {token}"))
+        .header("Accept", "application/vnd.github+json")
+        .header("Content-Type", "application/zip")
+        .body(bytes)
+        .send()
+        .map_err(|e| format!("Asset upload failed: {e}"))?;
+
+    if !asset_resp.status().is_success() {
+        return Err(format!("Asset upload HTTP {}", asset_resp.status().as_u16()));
+    }
+    let asset_json: serde_json::Value = asset_resp.json().map_err(|e| e.to_string())?;
+    let download_url = asset_json
+        .get("browser_download_url")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+
+    // 3. Create the Workshop submission Issue referencing the uploaded .aether URL
+    let issue_resp = client
+        .post(format!("https://api.github.com/repos/{clean_repo}/issues"))
+        .header("Authorization", format!("Bearer {token}"))
+        .header("Accept", "application/vnd.github+json")
+        .json(&serde_json::json!({
+            "title": format!("[Workshop] {name} by {author}"),
+            "body": format!(
+                "### Wallpaper Submission\n\n- **Name:** {name}\n- **Author:** {author}\n- **Type:** {wp_type}\n- **Tags:** {}\n- **Description:** {desc}\n- **Download URL:** {download_url}\n",
+                tags.join(", ")
+            )
+        }))
+        .send()
+        .map_err(|e| format!("Issue creation failed: {e}"))?;
+
+    let issue_url = if issue_resp.status().is_success() {
+        issue_resp
+            .json::<serde_json::Value>()
+            .ok()
+            .and_then(|v| v.get("html_url").and_then(|u| u.as_str()).map(|s| s.to_string()))
+            .unwrap_or(download_url)
+    } else {
+        download_url
+    };
+
+    Ok(issue_url)
 }
 
 const PRESET_NEON_HORIZON: &str = r#"

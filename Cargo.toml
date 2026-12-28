@@ -5,7 +5,7 @@ edition = "2021"
 authors = ["Fame Github"]
 description = "Ultra-lightweight, open-source live wallpaper engine & community workshop for Windows, built in Rust."
 license = "MIT"
-repository = "https://github.com/FameGithub/AetherEngine"
+repository = "https://github.com/Fameboyq/AetherEngine"
 keywords = ["wallpaper", "wallpaper-engine", "windows", "rust", "workshop"]
 categories = ["multimedia::video", "gui"]
 

@@ -49,7 +49,7 @@ pub fn ensure_builtins(wallpapers_root: &Path) {
             fps: spec.fps,
             builtin: true,
             created_at: "2026-12-28".to_string(),
-            source_url: Some("https://github.com/FameGithub/AetherEngine".to_string()),
+            source_url: Some("https://github.com/Fameboyq/AetherEngine".to_string()),
             file_size_bytes: spec.content.len() as u64,
             preview_accent: Some(spec.accent.to_string()),
         };
