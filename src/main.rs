@@ -76,6 +76,11 @@ fn main() {
     let mut settings = library::load_settings();
     settings.start_with_windows = autostart::is_autostart_enabled();
 
+    // Build EventLoop FIRST so tao activates Per-Monitor DPI Awareness V2
+    // BEFORE we query physical monitor dimensions via EnumDisplayMonitors!
+    let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
+    let proxy = event_loop.create_proxy();
+
     let monitors = desktop::enumerate_monitors();
     let active_rect = desktop::resolve_target_rect(&settings.last_monitor_target, &monitors);
 
@@ -98,9 +103,6 @@ fn main() {
         desktop_attached: false,
         active_rect,
     }));
-
-    let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
-    let proxy = event_loop.create_proxy();
 
     // 1. Create Native Windows System Tray
     let tray_handles = tray::create_tray().ok();
@@ -163,12 +165,13 @@ fn main() {
         .with_custom_protocol("aether".into(), move |_id, req| {
             protocol::handle_protocol_request(req, &wp_root_for_wp)
         })
+        .with_background_color((0, 0, 0, 255))
         .with_autoplay(true)
         .with_url(&initial_wp_url)
         .build(&wallpaper_window)
         .expect("Failed to create wallpaper WebView2");
 
-    let attached = desktop::attach_wallpaper_to_desktop(
+    let (attached, cw, ch) = desktop::attach_wallpaper_to_desktop(
         wallpaper_hwnd,
         active_rect.0,
         active_rect.1,
@@ -177,11 +180,7 @@ fn main() {
     );
     let _ = wallpaper_webview.set_bounds(Rect {
         position: PhysicalPosition::new(0, 0).into(),
-        size: PhysicalSize::new(
-            active_rect.2.max(1) as u32,
-            active_rect.3.max(1) as u32,
-        )
-        .into(),
+        size: PhysicalSize::new(cw, ch).into(),
     });
     {
         let mut st = state.lock().unwrap();
@@ -473,10 +472,10 @@ fn handle_ipc(
                 (url, rect, st.playback.clone())
             };
 
-            desktop::reposition_wallpaper(wallpaper_hwnd, rect.0, rect.1, rect.2, rect.3);
+            let (cw, ch) = desktop::reposition_wallpaper(wallpaper_hwnd, rect.0, rect.1, rect.2, rect.3);
             let _ = wallpaper_webview.set_bounds(Rect {
                 position: PhysicalPosition::new(0, 0).into(),
-                size: PhysicalSize::new(rect.2.max(1) as u32, rect.3.max(1) as u32).into(),
+                size: PhysicalSize::new(cw, ch).into(),
             });
             let _ = wallpaper_webview.load_url(&url);
 
@@ -560,10 +559,10 @@ fn handle_ipc(
             };
 
             if let Some(rect) = reload_rect {
-                desktop::reposition_wallpaper(wallpaper_hwnd, rect.0, rect.1, rect.2, rect.3);
+                let (cw, ch) = desktop::reposition_wallpaper(wallpaper_hwnd, rect.0, rect.1, rect.2, rect.3);
                 let _ = wallpaper_webview.set_bounds(Rect {
                     position: PhysicalPosition::new(0, 0).into(),
-                    size: PhysicalSize::new(rect.2.max(1) as u32, rect.3.max(1) as u32).into(),
+                    size: PhysicalSize::new(cw, ch).into(),
                 });
             }
             let _ = wallpaper_webview.evaluate_script(&format!(

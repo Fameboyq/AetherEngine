@@ -2,18 +2,19 @@ use std::mem::size_of;
 use windows::core::{w, PCWSTR};
 use windows::Win32::Foundation::{BOOL, HWND, LPARAM, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{
-    DwmSetWindowAttribute, DWMWA_CAPTION_COLOR, DWMWA_USE_IMMERSIVE_DARK_MODE,
+    DwmSetWindowAttribute, DWMNCRP_DISABLED, DWMWA_BORDER_COLOR, DWMWA_CAPTION_COLOR,
+    DWMWA_NCRENDERING_POLICY, DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWA_WINDOW_CORNER_PREFERENCE,
+    DWMWCP_DONOTROUND,
 };
 use windows::Win32::Graphics::Gdi::{
     EnumDisplayMonitors, GetMonitorInfoW, ScreenToClient, HDC, HMONITOR, MONITORINFOEXW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, FindWindowExW, FindWindowW, GetCursorPos, GetSystemMetrics, GetWindowLongPtrW,
+    EnumWindows, FindWindowExW, FindWindowW, GetClientRect, GetCursorPos, GetSystemMetrics,
     SendMessageTimeoutW, SetParent, SetWindowLongPtrW, SetWindowPos, ShowWindow, GWL_EXSTYLE,
     GWL_STYLE, HWND_TOP, SMTO_NORMAL, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN,
     SM_YVIRTUALSCREEN, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_SHOWWINDOW, SW_SHOWNOACTIVATE,
-    WS_CAPTION, WS_CHILD, WS_EX_APPWINDOW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_MAXIMIZEBOX,
-    WS_MINIMIZEBOX, WS_POPUP, WS_SYSMENU, WS_THICKFRAME, WS_VISIBLE,
+    WS_CHILD, WS_CLIPCHILDREN, WS_CLIPSIBLINGS, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_VISIBLE,
 };
 
 use crate::models::MonitorInfo;
@@ -212,31 +213,60 @@ fn find_desktop_worker_w() -> Option<HWND> {
     }
 }
 
+/// Strips all Windows 11 DWM borders, rounded corners, and non-client frame rendering from the wallpaper surface.
+fn disable_dwm_chrome(hwnd: HWND) {
+    unsafe {
+        let nc_disabled = DWMNCRP_DISABLED.0 as u32;
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_NCRENDERING_POLICY,
+            &nc_disabled as *const _ as *const _,
+            size_of::<u32>() as u32,
+        );
+
+        let no_round = DWMWCP_DONOTROUND.0 as u32;
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_WINDOW_CORNER_PREFERENCE,
+            &no_round as *const _ as *const _,
+            size_of::<u32>() as u32,
+        );
+
+        // DWMWA_COLOR_NONE = 0xFFFFFFFE removes the 1px Windows 11 hairline border completely
+        let no_border: u32 = 0xFFFF_FFFE;
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_BORDER_COLOR,
+            &no_border as *const _ as *const _,
+            size_of::<u32>() as u32,
+        );
+    }
+}
+
 /// Attaches a borderless WebView2 host window cleanly behind the Windows desktop icons on the target monitor rect.
+/// Returns the exact client (width, height) achieved.
 pub fn attach_wallpaper_to_desktop(
     hwnd_raw: isize,
     x: i32,
     y: i32,
     width: i32,
     height: i32,
-) -> bool {
+) -> (bool, u32, u32) {
     let Some(parent) = find_desktop_worker_w() else {
-        return false;
+        return (false, width.max(1) as u32, height.max(1) as u32);
     };
 
     unsafe {
         let hwnd = HWND(hwnd_raw as *mut _);
 
-        // Strip window chrome & make it a clean child surface
-        let style = GetWindowLongPtrW(hwnd, GWL_STYLE) as u32;
-        let remove_style = (WS_CAPTION | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU | WS_POPUP).0;
-        let new_style = (style & !remove_style) | (WS_CHILD | WS_VISIBLE).0;
-        SetWindowLongPtrW(hwnd, GWL_STYLE, new_style as isize);
+        // Replace styles cleanly: ZERO WS_BORDER, WS_DLGFRAME, WS_CAPTION, WS_THICKFRAME, WS_EX_WINDOWEDGE
+        let clean_style = (WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN).0;
+        SetWindowLongPtrW(hwnd, GWL_STYLE, clean_style as isize);
 
-        // Hide from taskbar & Alt+Tab
-        let ex_style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32;
-        let new_ex_style = (ex_style & !WS_EX_APPWINDOW.0) | (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE).0;
-        SetWindowLongPtrW(hwnd, GWL_EXSTYLE, new_ex_style as isize);
+        let clean_ex_style = (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE).0;
+        SetWindowLongPtrW(hwnd, GWL_EXSTYLE, clean_ex_style as isize);
+
+        disable_dwm_chrome(hwnd);
 
         let _ = SetParent(hwnd, parent);
 
@@ -254,14 +284,19 @@ pub fn attach_wallpaper_to_desktop(
             SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_FRAMECHANGED,
         );
         let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
-        true
+
+        let mut client = RECT::default();
+        if GetClientRect(hwnd, &mut client).is_ok() && client.right > 0 && client.bottom > 0 {
+            return (true, client.right as u32, client.bottom as u32);
+        }
+        (true, width.max(1) as u32, height.max(1) as u32)
     }
 }
 
 /// Repositions an already attached wallpaper window when switching monitors.
-pub fn reposition_wallpaper(hwnd_raw: isize, x: i32, y: i32, width: i32, height: i32) {
+pub fn reposition_wallpaper(hwnd_raw: isize, x: i32, y: i32, width: i32, height: i32) -> (u32, u32) {
     let Some(parent) = find_desktop_worker_w() else {
-        return;
+        return (width.max(1) as u32, height.max(1) as u32);
     };
     unsafe {
         let hwnd = HWND(hwnd_raw as *mut _);
@@ -276,6 +311,11 @@ pub fn reposition_wallpaper(hwnd_raw: isize, x: i32, y: i32, width: i32, height:
             height,
             SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_FRAMECHANGED,
         );
+        let mut client = RECT::default();
+        if GetClientRect(hwnd, &mut client).is_ok() && client.right > 0 && client.bottom > 0 {
+            return (client.right as u32, client.bottom as u32);
+        }
+        (width.max(1) as u32, height.max(1) as u32)
     }
 }
 
