@@ -41,6 +41,10 @@ enum UserEvent {
     TickSystem,
     TickMouse,
     TrayPoll,
+    WindowDrag,
+    WindowMinimize,
+    WindowToggleMaximize,
+    WindowClose,
 }
 
 #[derive(Debug, Deserialize)]
@@ -109,11 +113,12 @@ fn main() {
 
     let data_root = library::app_data_root();
 
-    // 2. Create AetherEngine Studio Window FIRST so the UI appears immediately
+    // 2. Create Frameless AetherEngine Studio Window FIRST so the UI appears immediately
     let studio_window = WindowBuilder::new()
         .with_title("AetherEngine")
-        .with_inner_size(LogicalSize::new(1280.0, 800.0))
-        .with_min_inner_size(LogicalSize::new(920.0, 620.0))
+        .with_decorations(false)
+        .with_inner_size(LogicalSize::new(1240.0, 780.0))
+        .with_min_inner_size(LogicalSize::new(900.0, 600.0))
         .with_visible(!start_minimized)
         .build(&event_loop)
         .expect("Failed to create AetherEngine Studio window");
@@ -129,6 +134,7 @@ fn main() {
         .with_custom_protocol("aether".into(), move |_id, req| {
             protocol::handle_protocol_request(req, &wp_root_for_ui)
         })
+        .with_background_color((9, 9, 11, 255))
         .with_ipc_handler(move |msg| {
             let _ = ipc_proxy.send_event(UserEvent::IpcRequest(msg.body().to_string()));
         })
@@ -336,6 +342,27 @@ fn main() {
                             ));
                         }
                     }
+                }
+            }
+
+            Event::UserEvent(UserEvent::WindowDrag) => {
+                let _ = studio_window.drag_window();
+            }
+
+            Event::UserEvent(UserEvent::WindowMinimize) => {
+                studio_window.set_minimized(true);
+            }
+
+            Event::UserEvent(UserEvent::WindowToggleMaximize) => {
+                studio_window.set_maximized(!studio_window.is_maximized());
+            }
+
+            Event::UserEvent(UserEvent::WindowClose) => {
+                let minimize_to_tray = state.lock().unwrap().settings.minimize_to_tray;
+                if minimize_to_tray && tray_handles.is_some() {
+                    studio_window.set_visible(false);
+                } else {
+                    *control_flow = ControlFlow::Exit;
                 }
             }
 
@@ -932,6 +959,26 @@ fn handle_ipc(
             };
             let _ = open::that(&target);
             send_ipc_reply(studio_webview, id, true, json!({ "opened": true }), None);
+        }
+
+        "win_drag" => {
+            let _ = proxy.send_event(UserEvent::WindowDrag);
+            send_ipc_reply(studio_webview, id, true, json!({}), None);
+        }
+
+        "win_minimize" => {
+            let _ = proxy.send_event(UserEvent::WindowMinimize);
+            send_ipc_reply(studio_webview, id, true, json!({}), None);
+        }
+
+        "win_toggle_max" => {
+            let _ = proxy.send_event(UserEvent::WindowToggleMaximize);
+            send_ipc_reply(studio_webview, id, true, json!({}), None);
+        }
+
+        "win_close" => {
+            let _ = proxy.send_event(UserEvent::WindowClose);
+            send_ipc_reply(studio_webview, id, true, json!({}), None);
         }
 
         "open_external_url" => {

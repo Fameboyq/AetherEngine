@@ -27,6 +27,12 @@ pub fn handle_protocol_request(
         _ => {}
     }
 
+    // 1b. Curated Workshop artwork thumbnails
+    if let Some(key) = path.strip_prefix("/ws-thumb/") {
+        let svg = crate::workshop::preset_thumbnail_svg(key);
+        return bytes_response(200, "image/svg+xml; charset=utf-8", svg.as_bytes().to_vec());
+    }
+
     // 2. Wallpaper Player wrapper page: /player?id=...&fit=cover&speed=1&volume=0&muted=true
     if path == "/player" {
         let params = parse_query(query);

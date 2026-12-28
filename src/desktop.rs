@@ -4,7 +4,7 @@ use windows::Win32::Foundation::{BOOL, HWND, LPARAM, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{
     DwmSetWindowAttribute, DWMNCRP_DISABLED, DWMWA_BORDER_COLOR, DWMWA_CAPTION_COLOR,
     DWMWA_NCRENDERING_POLICY, DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWA_WINDOW_CORNER_PREFERENCE,
-    DWMWCP_DONOTROUND,
+    DWMWCP_DONOTROUND, DWMWCP_ROUND,
 };
 use windows::Win32::Graphics::Gdi::{
     EnumDisplayMonitors, GetMonitorInfoW, ScreenToClient, HDC, HMONITOR, MONITORINFOEXW,
@@ -19,7 +19,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 
 use crate::models::MonitorInfo;
 
-/// Applies Windows 11 dark titlebar & custom obsidian caption color (#0A0B0E) to the main Studio window.
+/// Applies native Windows 11 rounded corners, dark frame, and subtle neutral border to the frameless Studio window.
 pub fn apply_dark_titlebar(hwnd_raw: isize) {
     unsafe {
         let hwnd = HWND(hwnd_raw as *mut _);
@@ -31,12 +31,28 @@ pub fn apply_dark_titlebar(hwnd_raw: isize) {
             size_of::<BOOL>() as u32,
         );
 
-        // COLORREF is 0x00BBGGRR for #0A0B0E -> R=0x0A, G=0x0B, B=0x0E
-        let caption_color: u32 = 0x000E0B0A;
+        let caption_color: u32 = 0x000B0909;
         let _ = DwmSetWindowAttribute(
             hwnd,
             DWMWA_CAPTION_COLOR,
             &caption_color as *const _ as *const _,
+            size_of::<u32>() as u32,
+        );
+
+        let round = DWMWCP_ROUND.0 as u32;
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_WINDOW_CORNER_PREFERENCE,
+            &round as *const _ as *const _,
+            size_of::<u32>() as u32,
+        );
+
+        // Subtle monochrome zinc border (#242428)
+        let border_color: u32 = 0x00282424;
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_BORDER_COLOR,
+            &border_color as *const _ as *const _,
             size_of::<u32>() as u32,
         );
     }

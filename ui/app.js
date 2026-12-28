@@ -1,7 +1,4 @@
 (() => {
-  // =========================================================================
-  // IPC Bridge (Rust <-> Studio WebView2)
-  // =========================================================================
   const pendingCalls = new Map();
   let callSeq = 1;
 
@@ -12,7 +9,7 @@
       if (window.ipc && typeof window.ipc.postMessage === 'function') {
         window.ipc.postMessage(JSON.stringify({ id, action, payload }));
       } else {
-        reject(new Error('IPC bridge unavailable'));
+        reject(new Error('IPC unavailable'));
       }
     });
   }
@@ -22,7 +19,7 @@
     if (!entry) return;
     pendingCalls.delete(msg.id);
     if (msg.ok) entry.resolve(msg.data);
-    else entry.reject(new Error(msg.error || 'Unknown engine error'));
+    else entry.reject(new Error(msg.error || 'Engine error'));
   };
 
   window.__aetherOnEvent = (packet) => {
@@ -30,14 +27,11 @@
     if (packet.event === 'telemetry' && packet.data) {
       state.telemetry = packet.data.telemetry;
       state.playback = packet.data.playback;
-      renderEngineDock();
+      renderStatusBar();
       syncInspectorControls();
     }
   };
 
-  // =========================================================================
-  // Localization (RU / EN)
-  // =========================================================================
   const I18N = {
     ru: {
       nav_library: 'Мои обои',
@@ -45,97 +39,95 @@
       nav_create: 'Создать',
       nav_displays: 'Мониторы',
       nav_settings: 'Настройки',
-      badge_open: 'OPEN',
       filter_all: 'Все',
       filter_video: 'Видео',
       filter_shader: 'Шейдеры',
+      tag_interactive: 'Интерактив',
+      tag_minimal: 'Минимализм',
       btn_import: 'Импорт',
-      btn_apply: 'Применить на рабочий стол',
-      btn_applied: 'Активно на рабочем столе',
+      btn_apply: 'Применить',
+      btn_applied: 'Активно',
       lbl_monitor: 'Монитор',
       lbl_speed: 'Скорость',
-      lbl_volume: 'Громкость видео',
-      lbl_fit: 'Масштабирование',
+      lbl_volume: 'Громкость',
+      lbl_fit: 'Масштаб',
       fit_cover: 'Заполнить',
       fit_contain: 'Вписать',
       fit_stretch: 'Растянуть',
       btn_export_pkg: 'Экспорт .aether',
-      btn_share_ws: 'В мастерскую',
+      btn_share_ws: 'Поделиться',
       btn_install_url: 'По ссылке',
-      btn_upload_yours: 'Загрузить свои',
-      ws_eyebrow: 'OPEN-SOURCE WORKSHOP',
-      ws_banner_title: 'Скачивайте обои сообщества и делитесь своими',
-      ws_banner_desc: 'Без подписок и рекламы. Устанавливайте видео, GLSL-шейдеры и интерактивные сцены в один клик — или упакуйте свой проект в .aether и отправьте в каталог GitHub.',
-      btn_refresh: 'Обновить каталог',
-      create_title: 'Создать и поделиться',
-      btn_publish_github: 'Опубликовать в GitHub Workshop',
-      lbl_wp_type: 'Тип обоев',
+      btn_upload_yours: 'Загрузить',
+      create_title: 'Создать обои',
+      btn_publish_github: 'Отправить в GitHub',
       ctype_video: 'Видео / GIF',
       ctype_shader: 'GLSL Шейдер',
-      lbl_source_file: 'Исходный файл',
+      lbl_source_file: 'Файл',
       dropzone_empty: 'Файл не выбран (.mp4, .webm, .gif)',
-      dropzone_hint: 'Поддерживается 4K 60 FPS аппаратное декодирование',
-      btn_choose_file: 'Выбрать файл',
-      lbl_code: 'Исходный код (GLSL / HTML)',
+      dropzone_hint: '4K 60 FPS аппаратное воспроизведение',
+      btn_choose_file: 'Выбрать',
+      lbl_code: 'Код',
       lbl_name: 'Название',
       lbl_author: 'Автор',
       lbl_desc: 'Описание',
-      lbl_tags: 'Теги (через запятую)',
+      lbl_tags: 'Теги',
       lbl_resolution: 'Разрешение',
-      chk_export_pkg: 'Сразу собрать портативный пакет .aether для отправки друзьям и в Мастерскую',
-      btn_build_save: 'Создать и добавить в библиотеку',
+      chk_export_pkg: 'Собрать портативный пакет .aether для отправки друзьям',
+      btn_build_save: 'Создать и добавить',
       btn_open_exports: 'Папка экспортов',
       lbl_live_preview: 'Предпросмотр',
-      btn_capture_thumb: 'Снять кадр на обложку',
-      stage_placeholder: 'Выберите видео или напишите шейдер для живого предпросмотра',
-      thumb_auto: 'Обложка: авто-генерация',
-      thumb_captured: 'Обложка: кадр захвачен ✓',
-      how_share_title: 'Как поделиться обоями',
-      how_share_1: 'Создайте пакет .aether — в нём уже упакованы медиа, превью и manifest.json.',
-      how_share_2: 'Отправьте файл другу в Telegram/Discord — он просто нажмёт «Импорт».',
-      how_share_3: 'Или нажмите «Опубликовать в GitHub Workshop», чтобы обои появились у всех пользователей.',
-      btn_span_all: 'Растянуть на все мониторы',
-      set_perf_title: 'Производительность и автопауза',
-      set_fs_title: 'Автопауза в играх и полноэкранных окнах',
-      set_fs_desc: 'Мгновенно замораживает рендер обоев (0% GPU/CPU) при запуске любой игры или видео на весь экран.',
-      set_bat_title: 'Энергосбережение от батареи',
-      set_bat_desc: 'Приостанавливает анимацию на ноутбуке при отключении зарядки.',
-      set_mute_title: 'Глушить звук обоев в полноэкранном режиме',
-      set_mute_desc: 'Автоматически отключает аудио дорожку обоев, когда открыта игра или фильм.',
-      set_mouse_title: 'Интерактивная реакция на курсор',
-      set_mouse_desc: 'Передаёт позицию мыши на рабочем столе в WebGL-шейдеры и HTML-сцены.',
-      set_sys_title: 'Система и интерфейс',
+      btn_capture_thumb: 'Снять кадр',
+      stage_placeholder: 'Выберите файл или напишите шейдер',
+      thumb_auto: 'Обложка: авто',
+      thumb_captured: 'Обложка: кадр снят',
+      btn_span_all: 'На все мониторы',
+      set_perf_title: 'Производительность',
+      set_fs_title: 'Автопауза в играх и полноэкранном режиме',
+      set_fs_desc: 'Останавливает рендер при запуске игр и полноэкранного видео',
+      set_bat_title: 'Пауза при работе от батареи',
+      set_bat_desc: 'Экономит заряд ноутбука без подключения к сети',
+      set_mute_title: 'Глушить звук обоев в играх',
+      set_mute_desc: 'Отключает аудио видеообоев в полноэкранных приложениях',
+      set_mouse_title: 'Реакция на курсор рабочего стола',
+      set_mouse_desc: 'Передаёт координаты мыши в интерактивные шейдеры и HTML-сцены',
+      set_sys_title: 'Система',
       set_autostart_title: 'Запускать вместе с Windows',
-      set_autostart_desc: 'Тихий запуск в системный трей при входе в систему.',
+      set_autostart_desc: 'Тихий запуск в системный трей при старте',
       set_tray_title: 'Сворачивать в трей при закрытии',
-      set_tray_desc: 'Обои продолжат работать на фоне при закрытии окна студии.',
-      set_lang_title: 'Язык интерфейса / Interface Language',
-      set_lang_desc: 'Мгновенное переключение между русским и английским.',
-      set_ws_title: 'Реестр Мастерской (GitHub)',
-      set_reg_url: 'URL каталога catalog.json',
+      set_tray_desc: 'Обои остаются активными после закрытия окна',
+      set_lang_title: 'Язык / Language',
+      set_ws_title: 'Мастерская (GitHub)',
+      set_reg_url: 'URL реестра catalog.json',
       btn_save: 'Сохранить',
-      set_folder_title: 'Локальная папка обоев',
-      btn_open_folder: 'Открыть папку',
-      modal_url_title: 'Установить обои по ссылке',
-      modal_url_desc: 'Вставьте прямую ссылку на .aether пакет, .mp4, .webm или .glsl файл (например, из GitHub Releases).',
+      set_folder_title: 'Папка с обоями',
+      btn_open_folder: 'Открыть',
+      modal_url_title: 'Установить по ссылке',
+      modal_url_desc: 'Прямая ссылка на .aether, .mp4, .webm или .glsl (например, GitHub Releases).',
       btn_cancel: 'Отмена',
-      btn_download_install: 'Скачать и установить',
+      btn_download_install: 'Установить',
       status_live: 'Активно',
       status_paused_fs: 'Пауза · Игра',
       status_paused_bat: 'Пауза · Батарея',
-      status_paused_manual: 'На паузе',
+      status_paused_manual: 'Пауза',
       status_idle: 'Остановлено',
       ws_install: 'Установить',
       ws_installing: 'Загрузка...',
-      ws_installed: 'Установлено',
-      ws_live: 'GitHub · Онлайн',
-      ws_curated: 'Каталог сообщества',
-      search_lib_ph: 'Поиск обоев... (Ctrl+K)',
+      ws_installed: 'Открыть',
+      search_lib_ph: 'Поиск... (Ctrl+K)',
       search_ws_ph: 'Поиск в мастерской...',
-      empty_lib_title: 'Ничего не найдено',
-      empty_lib_desc: 'Попробуйте изменить фильтр или импортируйте своё видео / .aether пакет.',
-      all_monitors: 'Все мониторы (растянуть)',
+      empty_title: 'Ничего не найдено',
+      empty_desc: 'Измените фильтр или импортируйте свои обои.',
+      all_monitors: 'Все мониторы',
       primary_monitor: 'Основной монитор',
+      mon_active: 'Активен',
+      mon_use: 'Выбрать',
+      live_badge: 'Активно',
+      ws_desc_map: {
+        'ws-neon-horizon': 'Перспективная ретро-сетка и солнечный диск с реакцией на курсор в 60 FPS.',
+        'ws-arctic-waves': 'Шесть плавных атмосферных волн на тёмном фоне с минимальной нагрузкой на GPU.',
+        'ws-matrix-pulse': 'Чистый моноширинный поток кода в тёмной палитре GitHub.',
+        'ws-mono-topo': 'Медленно перетекающие топографические линии в спокойном минимализме.',
+      },
     },
     en: {
       nav_library: 'Library',
@@ -143,108 +135,102 @@
       nav_create: 'Create',
       nav_displays: 'Displays',
       nav_settings: 'Settings',
-      badge_open: 'OPEN',
       filter_all: 'All',
       filter_video: 'Video',
       filter_shader: 'Shaders',
+      tag_interactive: 'Interactive',
+      tag_minimal: 'Minimal',
       btn_import: 'Import',
-      btn_apply: 'Apply to Desktop',
-      btn_applied: 'Active on Desktop',
+      btn_apply: 'Apply',
+      btn_applied: 'Active',
       lbl_monitor: 'Display',
-      lbl_speed: 'Playback Speed',
-      lbl_volume: 'Video Volume',
-      lbl_fit: 'Fit Mode',
+      lbl_speed: 'Speed',
+      lbl_volume: 'Volume',
+      lbl_fit: 'Fit',
       fit_cover: 'Cover',
       fit_contain: 'Contain',
       fit_stretch: 'Stretch',
       btn_export_pkg: 'Export .aether',
-      btn_share_ws: 'Share to Workshop',
-      btn_install_url: 'Install URL',
-      btn_upload_yours: 'Upload Yours',
-      ws_eyebrow: 'OPEN-SOURCE WORKSHOP',
-      ws_banner_title: 'Download community wallpapers & share your own',
-      ws_banner_desc: 'Zero paywalls, zero bloat. Install videos, GLSL shaders and interactive scenes in 1 click — or pack your creation into .aether and publish to GitHub.',
-      btn_refresh: 'Refresh Catalog',
-      create_title: 'Create & Share',
-      btn_publish_github: 'Publish to GitHub Workshop',
-      lbl_wp_type: 'Wallpaper Type',
+      btn_share_ws: 'Share',
+      btn_install_url: 'From URL',
+      btn_upload_yours: 'Upload',
+      create_title: 'Create Wallpaper',
+      btn_publish_github: 'Submit to GitHub',
       ctype_video: 'Video / GIF',
       ctype_shader: 'GLSL Shader',
-      lbl_source_file: 'Source File',
+      lbl_source_file: 'File',
       dropzone_empty: 'No file selected (.mp4, .webm, .gif)',
-      dropzone_hint: 'Hardware-accelerated 4K 60 FPS playback supported',
-      btn_choose_file: 'Choose File',
-      lbl_code: 'Source Code (GLSL / HTML)',
+      dropzone_hint: 'Hardware-accelerated 4K 60 FPS playback',
+      btn_choose_file: 'Browse',
+      lbl_code: 'Code',
       lbl_name: 'Title',
       lbl_author: 'Author',
       lbl_desc: 'Description',
-      lbl_tags: 'Tags (comma separated)',
+      lbl_tags: 'Tags',
       lbl_resolution: 'Resolution',
-      chk_export_pkg: 'Also build a portable .aether package ready to share with friends & Workshop',
-      btn_build_save: 'Create & Add to Library',
+      chk_export_pkg: 'Also build a portable .aether package to share with friends',
+      btn_build_save: 'Create & Add',
       btn_open_exports: 'Exports Folder',
-      lbl_live_preview: 'Live Preview',
-      btn_capture_thumb: 'Capture Frame Thumbnail',
-      stage_placeholder: 'Pick a video or write a shader for live preview',
-      thumb_auto: 'Thumbnail: auto-generated',
-      thumb_captured: 'Thumbnail: frame captured ✓',
-      how_share_title: 'How Sharing Works',
-      how_share_1: 'Build a .aether package — it bundles your media, preview thumbnail and manifest.json.',
-      how_share_2: 'Send the file to a friend on Telegram/Discord — they click Import and it works instantly.',
-      how_share_3: 'Or click Publish to GitHub Workshop to make it available to every AetherEngine user.',
-      btn_span_all: 'Span Across All Displays',
-      set_perf_title: 'Performance & Auto-Pause',
-      set_fs_title: 'Auto-pause on fullscreen games & apps',
-      set_fs_desc: 'Instantly freezes rendering (0% GPU/CPU) whenever any game or fullscreen app is active.',
-      set_bat_title: 'Battery saver pause',
-      set_bat_desc: 'Automatically pauses live wallpapers when running on laptop battery.',
+      lbl_live_preview: 'Preview',
+      btn_capture_thumb: 'Capture Frame',
+      stage_placeholder: 'Choose a file or write a shader',
+      thumb_auto: 'Thumbnail: auto',
+      thumb_captured: 'Thumbnail: captured',
+      btn_span_all: 'Span All Displays',
+      set_perf_title: 'Performance',
+      set_fs_title: 'Auto-pause on fullscreen games',
+      set_fs_desc: 'Freezes wallpaper rendering during fullscreen games and video',
+      set_bat_title: 'Pause on battery power',
+      set_bat_desc: 'Saves laptop battery while unplugged',
       set_mute_title: 'Mute wallpaper audio in fullscreen',
-      set_mute_desc: 'Automatically silences video wallpapers while gaming or watching fullscreen video.',
-      set_mouse_title: 'Interactive desktop cursor tracking',
-      set_mouse_desc: 'Forwards smooth desktop cursor coordinates to WebGL shaders and HTML scenes.',
-      set_sys_title: 'System & Interface',
+      set_mute_desc: 'Silences video wallpapers while gaming',
+      set_mouse_title: 'Interactive desktop cursor',
+      set_mouse_desc: 'Forwards smooth cursor movement to shaders and HTML scenes',
+      set_sys_title: 'System',
       set_autostart_title: 'Start with Windows',
-      set_autostart_desc: 'Launch silently into the system tray on Windows sign-in.',
+      set_autostart_desc: 'Launch silently into the tray at login',
       set_tray_title: 'Minimize to tray on close',
-      set_tray_desc: 'Keep your live wallpaper running when closing the Studio window.',
-      set_lang_title: 'Interface Language / Язык',
-      set_lang_desc: 'Switch instantly between English and Russian.',
-      set_ws_title: 'Workshop Registry (GitHub)',
-      set_reg_url: 'Catalog JSON URL',
+      set_tray_desc: 'Keep live wallpapers active after closing the window',
+      set_lang_title: 'Language / Язык',
+      set_ws_title: 'Workshop (GitHub)',
+      set_reg_url: 'Registry catalog.json URL',
       btn_save: 'Save',
-      set_folder_title: 'Local Wallpapers Folder',
-      btn_open_folder: 'Open Folder',
-      modal_url_title: 'Install Wallpaper from URL',
-      modal_url_desc: 'Paste a direct link to a .aether package, .mp4, .webm, or .glsl file (e.g. GitHub Releases).',
+      set_folder_title: 'Wallpapers folder',
+      btn_open_folder: 'Open',
+      modal_url_title: 'Install from URL',
+      modal_url_desc: 'Direct link to .aether, .mp4, .webm, or .glsl (e.g. GitHub Releases).',
       btn_cancel: 'Cancel',
-      btn_download_install: 'Download & Install',
-      status_live: 'Live',
+      btn_download_install: 'Install',
+      status_live: 'Active',
       status_paused_fs: 'Paused · Game',
       status_paused_bat: 'Paused · Battery',
       status_paused_manual: 'Paused',
       status_idle: 'Idle',
       ws_install: 'Install',
       ws_installing: 'Installing...',
-      ws_installed: 'Installed',
-      ws_live: 'GitHub · Live',
-      ws_curated: 'Community Catalog',
-      search_lib_ph: 'Search library... (Ctrl+K)',
+      ws_installed: 'Apply',
+      search_lib_ph: 'Search... (Ctrl+K)',
       search_ws_ph: 'Search workshop...',
-      empty_lib_title: 'No wallpapers match',
-      empty_lib_desc: 'Try clearing your filter or import a local video or .aether package.',
-      all_monitors: 'All Displays (Span)',
+      empty_title: 'Nothing found',
+      empty_desc: 'Adjust your filter or import a wallpaper.',
+      all_monitors: 'All Displays',
       primary_monitor: 'Primary Display',
+      mon_active: 'Active',
+      mon_use: 'Select',
+      live_badge: 'Active',
+      ws_desc_map: {},
     },
   };
 
-  function t(key) {
-    const lang = state.settings?.language === 'en' ? 'en' : 'ru';
-    return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+  function lang() {
+    return state.settings?.language === 'en' ? 'en' : 'ru';
   }
 
-  // =========================================================================
-  // App State
-  // =========================================================================
+  function t(key) {
+    const l = lang();
+    return (I18N[l] && I18N[l][key]) || I18N.en[key] || key;
+  }
+
   const state = {
     view: 'library',
     wallpapers: [],
@@ -256,7 +242,6 @@
     libraryFilter: 'all',
     libraryQuery: '',
     workshopCatalog: null,
-    workshopLive: false,
     workshopTag: 'all',
     workshopQuery: '',
     installingWsIds: new Set(),
@@ -269,46 +254,42 @@
     },
   };
 
-  const DEFAULT_SHADER_TEMPLATE = `void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  const DEFAULT_SHADER = `void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;
     vec2 m = (iMouse.xy - 0.5 * iResolution.xy) / iResolution.y;
-    float t = iTime * 0.6;
-    float d = length(uv - m * 0.4);
-    float rings = sin(d * 18.0 - t * 3.0) * 0.5 + 0.5;
-    vec3 col = mix(vec3(0.03, 0.04, 0.07), vec3(0.22, 0.74, 0.97), rings * exp(-d * 1.8));
-    col += vec3(0.20, 0.83, 0.60) * exp(-d * 4.0) * 0.4;
+    float t = iTime * 0.5;
+    float d = length(uv - m * 0.35);
+    float w = sin(d * 18.0 - t * 2.8) * 0.5 + 0.5;
+    vec3 col = vec3(0.035) + vec3(0.88) * (w * exp(-d * 2.2) * 0.42);
     fragColor = vec4(col, 1.0);
 }`;
 
-  const DEFAULT_HTML_TEMPLATE = `<!doctype html>
+  const DEFAULT_HTML = `<!doctype html>
 <html><head><meta charset="utf-8"><style>
-html,body,canvas{margin:0;width:100vw;height:100vh;overflow:hidden;background:#080B10;display:block}
+html,body,canvas{margin:0;width:100vw;height:100vh;overflow:hidden;background:#09090B;display:block}
 </style></head><body>
 <canvas id="c"></canvas>
 <script>
 const c=document.getElementById('c'),x=c.getContext('2d');
 let t=0; function r(){c.width=innerWidth;c.height=innerHeight;} onresize=r; r();
-(function f(){ requestAnimationFrame(f); if(window.__aetherPaused)return; t+=0.016*(window.__aetherSpeed||1);
-x.fillStyle='#080B10'; x.fillRect(0,0,c.width,c.height);
-const g=x.createRadialGradient(c.width/2+Math.sin(t)*140,c.height/2,20,c.width/2,c.height/2,480);
-g.addColorStop(0,'rgba(56,189,248,0.38)'); g.addColorStop(1,'rgba(8,11,16,0)');
+(function f(){ requestAnimationFrame(f); if(window.__aetherPaused)return; t+=0.015*(window.__aetherSpeed||1);
+x.fillStyle='#09090B'; x.fillRect(0,0,c.width,c.height);
+const g=x.createRadialGradient(c.width/2+Math.sin(t)*120,c.height/2,20,c.width/2,c.height/2,440);
+g.addColorStop(0,'rgba(255,255,255,0.16)'); g.addColorStop(1,'rgba(9,9,11,0)');
 x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
 </script></body></html>`;
 
-  // =========================================================================
-  // Bootstrap
-  // =========================================================================
   async function init() {
-    bindUIEvents();
-    document.getElementById('creator-code').value = DEFAULT_SHADER_TEMPLATE;
+    bindEvents();
+    document.getElementById('creator-code').value = DEFAULT_SHADER;
 
     try {
       const snap = await invoke('get_snapshot');
       applySnapshot(snap);
       applyTranslations();
       renderAll();
-    } catch (err) {
-      showToast('Init error: ' + err.message, 'error');
+    } catch (e) {
+      showToast(e.message, 'error');
     }
 
     loadWorkshop();
@@ -323,26 +304,24 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
 
     if (!state.selectedId || !state.wallpapers.some((w) => w.id === state.selectedId)) {
       state.selectedId =
-        state.playback?.wallpaper_id ||
-        (state.wallpapers[0] ? state.wallpapers[0].id : null);
+        state.playback?.wallpaper_id || (state.wallpapers[0] ? state.wallpapers[0].id : null);
     }
   }
 
   function applyTranslations() {
     document.querySelectorAll('[data-i18n]').forEach((el) => {
-      const key = el.getAttribute('data-i18n');
-      if (key) el.textContent = t(key);
+      el.textContent = t(el.getAttribute('data-i18n'));
+    });
+    document.querySelectorAll('[data-tooltip-i18n]').forEach((el) => {
+      el.title = t(el.getAttribute('data-tooltip-i18n'));
     });
     document.getElementById('library-search').placeholder = t('search_lib_ph');
     document.getElementById('workshop-search').placeholder = t('search_ws_ph');
-    document.getElementById('btn-quick-lang').textContent =
-      state.settings?.language === 'en' ? 'EN' : 'RU';
+    document.getElementById('btn-quick-lang').textContent = lang().toUpperCase();
   }
 
   function renderAll() {
-    document.getElementById('nav-count-library').textContent = String(state.wallpapers.length);
-    document.getElementById('nav-count-monitors').textContent = String(state.monitors.length);
-    renderEngineDock();
+    renderStatusBar();
     renderLibraryGrid();
     renderInspector();
     renderDisplays();
@@ -351,23 +330,34 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
   }
 
   // =========================================================================
-  // Engine Status Dock
+  // Topbar Telemetry & Bottom Player Bar
   // =========================================================================
-  function renderEngineDock() {
+  function renderStatusBar() {
     const dot = document.getElementById('engine-status-dot');
     const lbl = document.getElementById('engine-status-text');
     const ram = document.getElementById('engine-ram-metric');
     const nameEl = document.getElementById('dock-active-name');
+    const subEl = document.getElementById('dock-active-sub');
+    const thumbEl = document.getElementById('dock-thumb');
     const pauseBtn = document.getElementById('dock-btn-pause');
     const muteBtn = document.getElementById('dock-btn-mute');
 
     const pb = state.playback;
     const tel = state.telemetry;
-    if (tel) ram.textContent = `${tel.memory_mb.toFixed(1)} MB`;
+    if (tel) ram.textContent = `${tel.memory_mb.toFixed(0)} MB`;
 
     const activeWp = state.wallpapers.find((w) => w.id === pb?.wallpaper_id);
-    nameEl.textContent = activeWp ? activeWp.name : '—';
-    nameEl.title = activeWp ? activeWp.name : '';
+    if (activeWp) {
+      nameEl.textContent = activeWp.name;
+      subEl.textContent = `${activeWp.author} · ${activeWp.resolution}`;
+      thumbEl.src = activeWp.thumbnail_url;
+      thumbEl.style.opacity = '1';
+    } else {
+      nameEl.textContent = '—';
+      subEl.textContent = t('status_idle');
+      thumbEl.removeAttribute('src');
+      thumbEl.style.opacity = '0.25';
+    }
 
     dot.classList.remove('paused', 'idle');
     if (!pb?.wallpaper_id) {
@@ -388,12 +378,12 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
   }
 
   // =========================================================================
-  // Library View & Inspector
+  // Library & Inspector
   // =========================================================================
   function renderLibraryGrid() {
     const grid = document.getElementById('library-grid');
     const q = state.libraryQuery.trim().toLowerCase();
-    const filtered = state.wallpapers.filter((w) => {
+    const list = state.wallpapers.filter((w) => {
       if (state.libraryFilter !== 'all' && w.type !== state.libraryFilter) return false;
       if (!q) return true;
       return (
@@ -403,45 +393,39 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
       );
     });
 
-    if (filtered.length === 0) {
-      grid.innerHTML = `<div class="empty-state"><h3>${esc(t('empty_lib_title'))}</h3><p>${esc(t('empty_lib_desc'))}</p></div>`;
+    if (list.length === 0) {
+      grid.innerHTML = `<div class="empty-state"><h3>${esc(t('empty_title'))}</h3><p>${esc(t('empty_desc'))}</p></div>`;
       return;
     }
 
-    grid.innerHTML = filtered
+    grid.innerHTML = list
       .map((w) => {
-        const isSelected = w.id === state.selectedId;
-        const isActive = state.playback?.wallpaper_id === w.id;
+        const selected = w.id === state.selectedId;
+        const active = state.playback?.wallpaper_id === w.id;
         return `
-          <article class="wp-card ${isSelected ? 'selected' : ''}" role="listitem" tabindex="0" data-id="${esc(w.id)}">
-            <div class="wp-thumb-wrap">
+          <article class="media-tile ${selected ? 'selected' : ''}" role="listitem" tabindex="0" data-id="${esc(w.id)}">
+            <div class="tile-art">
               <img src="${esc(w.thumbnail_url)}" alt="${esc(w.name)}" loading="lazy" />
-              <div class="wp-badges">
-                <span class="type-badge">${esc(w.type)}</span>
-                ${isActive ? '<span class="active-pill">LIVE</span>' : ''}
-              </div>
+              ${active ? `<span class="tile-live-dot">${esc(t('live_badge'))}</span>` : ''}
             </div>
-            <div class="wp-card-body">
-              <div class="wp-card-title">${esc(w.name)}</div>
-              <div class="wp-card-meta">
-                <span>${esc(w.author)}</span>
-                <span class="wp-card-res">${esc(w.resolution)}</span>
-              </div>
+            <div class="tile-meta">
+              <div class="tile-title">${esc(w.name)}</div>
+              <div class="tile-sub">${esc(w.type.toUpperCase())}</div>
             </div>
           </article>
         `;
       })
       .join('');
 
-    grid.querySelectorAll('.wp-card').forEach((card) => {
-      const id = card.getAttribute('data-id');
-      card.addEventListener('click', () => {
+    grid.querySelectorAll('.media-tile').forEach((tile) => {
+      const id = tile.getAttribute('data-id');
+      tile.addEventListener('click', () => {
         state.selectedId = id;
         renderLibraryGrid();
         renderInspector();
       });
-      card.addEventListener('dblclick', () => applyWallpaperById(id));
-      card.addEventListener('keydown', (e) => {
+      tile.addEventListener('dblclick', () => applyWallpaperById(id));
+      tile.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
           state.selectedId = id;
           applyWallpaperById(id);
@@ -461,41 +445,35 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
     }
     panel.classList.remove('hidden');
 
-    document.getElementById('insp-type-badge').textContent = wp.type.toUpperCase();
     document.getElementById('insp-title').textContent = wp.name;
-    document.getElementById('insp-author').textContent = `by ${wp.author}`;
-    document.getElementById('insp-desc').textContent = wp.description || '';
+    document.getElementById('insp-author').textContent = wp.author;
     document.getElementById('insp-res').textContent = wp.resolution;
-    document.getElementById('insp-fps').textContent = `${wp.fps} FPS`;
     document.getElementById('insp-size').textContent = formatBytes(wp.file_size_bytes || 0);
+    document.getElementById('insp-desc').textContent = wp.description || '';
 
-    const isActive = state.playback?.wallpaper_id === wp.id;
-    const applyBtn = document.getElementById('insp-btn-apply');
-    applyBtn.textContent = isActive ? t('btn_applied') : t('btn_apply');
+    const active = state.playback?.wallpaper_id === wp.id;
+    document.getElementById('insp-btn-apply').textContent = active ? t('btn_applied') : t('btn_apply');
 
-    // Only rebuild live iframe/video preview when selected wallpaper actually changes
     if (lastPreviewId !== wp.id) {
       lastPreviewId = wp.id;
-      const previewEl = document.getElementById('inspector-preview');
+      const box = document.getElementById('inspector-preview');
       if (wp.type === 'video' && !wp.entry.toLowerCase().endsWith('.gif')) {
-        previewEl.innerHTML = `<video src="${esc(wp.entry_url)}" autoplay loop muted playsinline></video>`;
+        box.innerHTML = `<video src="${esc(wp.entry_url)}" autoplay loop muted playsinline></video>`;
       } else {
-        previewEl.innerHTML = `<iframe src="http://aether.localhost/player?id=${encodeURIComponent(wp.id)}&muted=true&speed=1" sandbox="allow-scripts allow-same-origin"></iframe>`;
+        box.innerHTML = `<iframe src="http://aether.localhost/player?id=${encodeURIComponent(wp.id)}&muted=true&speed=1" sandbox="allow-scripts allow-same-origin"></iframe>`;
       }
     }
 
-    // Monitor dropdown
     const monSelect = document.getElementById('insp-monitor-select');
     const target = state.playback?.monitor_target || 'primary';
-    const opts = [
+    monSelect.innerHTML = [
       `<option value="primary" ${target === 'primary' ? 'selected' : ''}>${esc(t('primary_monitor'))}</option>`,
       ...state.monitors.map(
         (m) =>
           `<option value="${m.id}" ${target === String(m.id) ? 'selected' : ''}>${esc(m.name)} (${m.width}×${m.height})</option>`
       ),
       `<option value="all" ${target === 'all' ? 'selected' : ''}>${esc(t('all_monitors'))}</option>`,
-    ];
-    monSelect.innerHTML = opts.join('');
+    ].join('');
 
     syncInspectorControls();
   }
@@ -504,13 +482,13 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
     const pb = state.playback;
     if (!pb) return;
     document.getElementById('insp-speed').value = String(pb.speed);
-    document.getElementById('insp-speed-val').textContent = `${Number(pb.speed).toFixed(2)}x`;
+    document.getElementById('insp-speed-val').textContent = `${Number(pb.speed).toFixed(2)}×`;
 
     const volPct = Math.round((pb.muted ? 0 : pb.volume) * 100);
     document.getElementById('insp-volume').value = String(volPct);
     document.getElementById('insp-vol-val').textContent = `${volPct}%`;
 
-    document.querySelectorAll('#insp-fit-group .seg-btn').forEach((btn) => {
+    document.querySelectorAll('#insp-fit-group .tab-btn').forEach((btn) => {
       btn.classList.toggle('active', btn.getAttribute('data-fit') === pb.fit_mode);
     });
   }
@@ -518,37 +496,32 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
   async function applyWallpaperById(wpId) {
     try {
       const monitorTarget = document.getElementById('insp-monitor-select')?.value || 'primary';
-      const pb = await invoke('apply_wallpaper', {
+      state.playback = await invoke('apply_wallpaper', {
         wallpaper_id: wpId,
         monitor_target: monitorTarget,
       });
-      state.playback = pb;
-      renderEngineDock();
+      renderStatusBar();
       renderLibraryGrid();
       renderInspector();
       const wp = state.wallpapers.find((w) => w.id === wpId);
-      showToast(`${wp ? wp.name : 'Wallpaper'} → Desktop`, 'success');
+      showToast(wp ? wp.name : 'Applied');
     } catch (e) {
       showToast(e.message, 'error');
     }
   }
 
   // =========================================================================
-  // Community Workshop View
+  // Workshop (Real Artwork + Clean Formatting)
   // =========================================================================
   async function loadWorkshop() {
     const grid = document.getElementById('workshop-grid');
-    grid.innerHTML = `<div class="empty-state"><h3>Loading Workshop...</h3></div>`;
+    grid.innerHTML = `<div class="empty-state"><h3>...</h3></div>`;
     try {
       const res = await invoke('fetch_workshop');
       state.workshopCatalog = res.catalog;
-      state.workshopLive = Boolean(res.is_live);
-      const badge = document.getElementById('workshop-sync-badge');
-      badge.textContent = state.workshopLive ? t('ws_live') : t('ws_curated');
-      badge.classList.toggle('live', state.workshopLive);
       renderWorkshopGrid();
     } catch (e) {
-      grid.innerHTML = `<div class="empty-state"><h3>Workshop unavailable</h3><p>${esc(e.message)}</p></div>`;
+      grid.innerHTML = `<div class="empty-state"><h3>${esc(e.message)}</h3></div>`;
     }
   }
 
@@ -559,62 +532,58 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
 
     const filtered = items.filter((item) => {
       if (state.workshopTag !== 'all') {
-        const hasTag = (item.tags || []).some(
-          (tg) => tg.toLowerCase() === state.workshopTag.toLowerCase()
-        );
-        if (!hasTag && item.type.toLowerCase() !== state.workshopTag.toLowerCase()) return false;
+        const hit =
+          (item.tags || []).some((tg) => tg.toLowerCase() === state.workshopTag.toLowerCase()) ||
+          item.type.toLowerCase() === state.workshopTag.toLowerCase();
+        if (!hit) return false;
       }
       if (!q) return true;
       return (
         item.name.toLowerCase().includes(q) ||
         item.author.toLowerCase().includes(q) ||
-        item.description.toLowerCase().includes(q) ||
-        (item.tags || []).some((tg) => tg.toLowerCase().includes(q))
+        item.description.toLowerCase().includes(q)
       );
     });
 
     if (filtered.length === 0) {
-      grid.innerHTML = `<div class="empty-state"><h3>${esc(t('empty_lib_title'))}</h3><p>${esc(t('ws_banner_desc'))}</p></div>`;
+      grid.innerHTML = `<div class="empty-state"><h3>${esc(t('empty_title'))}</h3><p>${esc(t('empty_desc'))}</p></div>`;
       return;
     }
+
+    const descOverrides = I18N[lang()].ws_desc_map || {};
 
     grid.innerHTML = filtered
       .map((item) => {
         const installed = state.wallpapers.some((w) => w.id === item.id);
         const busy = state.installingWsIds.has(item.id);
-        const accent = item.preview_accent || '#38BDF8';
-        const thumbMarkup = item.thumbnail_url
-          ? `<img src="${esc(item.thumbnail_url)}" alt="${esc(item.name)}" loading="lazy" />`
-          : `<div style="width:100%;height:100%;background:radial-gradient(circle at 32% 38%, ${esc(accent)}44, #070A10 72%);display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:12px;color:${esc(accent)};letter-spacing:0.12em;">${esc(item.type.toUpperCase())} · ${esc(item.resolution)}</div>`;
+        const thumbUrl =
+          item.thumbnail_url ||
+          (item.builtin_ref ? `http://aether.localhost/ws-thumb/${encodeURIComponent(item.builtin_ref)}` : '');
+        const sizeStr = `${Number(item.size_mb || 0.1).toFixed(1)} MB`;
+        const desc = descOverrides[item.id] || item.description;
 
         return `
-          <article class="ws-card" role="listitem">
-            <div class="ws-thumb">
-              ${thumbMarkup}
-              <div class="wp-badges">
-                <span class="type-badge">${esc(item.type)}</span>
-                ${item.featured ? '<span class="active-pill">FEATURED</span>' : ''}
-              </div>
+          <article class="ws-tile" role="listitem">
+            <div class="ws-art">
+              <img src="${esc(thumbUrl)}" alt="${esc(item.name)}" loading="lazy" />
+              <span class="ws-art-tag">${esc(item.type)}</span>
             </div>
-            <div class="ws-card-body">
-              <div class="ws-title-row">
-                <div>
-                  <h3>${esc(item.name)}</h3>
-                  <div class="ws-author">by ${esc(item.author)}</div>
+            <div class="ws-row-top">
+              <div class="ws-info">
+                <div class="ws-name">${esc(item.name)}</div>
+                <div class="ws-meta">
+                  <span>${esc(item.author)}</span>
+                  <span>·</span>
+                  <span class="mono-num">↓ ${formatCount(item.downloads)}</span>
+                  <span>·</span>
+                  <span class="mono-num">${sizeStr}</span>
                 </div>
               </div>
-              <p class="ws-desc">${esc(item.description)}</p>
-              <div class="ws-footer">
-                <div class="ws-stats">
-                  <span>↓ ${formatCount(item.downloads)}</span>
-                  <span>♥ ${formatCount(item.likes)}</span>
-                  <span>${item.size_mb} MB</span>
-                </div>
-                <button class="btn ${installed ? 'btn-secondary' : 'btn-primary'} btn-sm ws-install-btn" data-ws-id="${esc(item.id)}" ${busy ? 'disabled' : ''}>
-                  ${busy ? esc(t('ws_installing')) : installed ? esc(t('ws_installed')) : esc(t('ws_install'))}
-                </button>
-              </div>
+              <button class="btn ${installed ? 'btn-subtle' : 'btn-white'} btn-sm ws-install-btn" data-ws-id="${esc(item.id)}" ${busy ? 'disabled' : ''}>
+                ${busy ? esc(t('ws_installing')) : installed ? esc(t('ws_installed')) : esc(t('ws_install'))}
+              </button>
             </div>
+            <p class="ws-desc">${esc(desc)}</p>
           </article>
         `;
       })
@@ -626,7 +595,6 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
         const entry = (state.workshopCatalog?.items || []).find((i) => i.id === wsId);
         if (!entry) return;
 
-        // If already installed, apply immediately!
         if (state.wallpapers.some((w) => w.id === entry.id)) {
           await applyWallpaperById(entry.id);
           return;
@@ -635,12 +603,12 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
         state.installingWsIds.add(wsId);
         renderWorkshopGrid();
         try {
-          const installedItem = await invoke('install_workshop_item', entry);
+          const item = await invoke('install_workshop_item', entry);
           const snap = await invoke('get_snapshot');
           applySnapshot(snap);
-          state.selectedId = installedItem.id;
-          showToast(`Installed "${installedItem.name}"`, 'success');
+          state.selectedId = item.id;
           renderAll();
+          showToast(item.name);
         } catch (err) {
           showToast(err.message, 'error');
         } finally {
@@ -652,7 +620,7 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
   }
 
   // =========================================================================
-  // Creator Studio (Live Video Preview + Frame Capture + Live WebGL Shader)
+  // Creator Studio
   // =========================================================================
   let shaderAnimId = null;
 
@@ -661,7 +629,7 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
     state.creator.thumbnailDataUrl = null;
     document.getElementById('creator-thumb-status').textContent = t('thumb_auto');
 
-    document.querySelectorAll('#creator-type-tabs .seg-btn').forEach((b) => {
+    document.querySelectorAll('#creator-type-tabs .tab-btn').forEach((b) => {
       b.classList.toggle('active', b.getAttribute('data-ctype') === type);
     });
 
@@ -676,12 +644,12 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
     } else if (type === 'shader') {
       fileSec.classList.add('hidden');
       codeSec.classList.remove('hidden');
-      if (!codeEl.value.includes('mainImage')) codeEl.value = DEFAULT_SHADER_TEMPLATE;
+      if (!codeEl.value.includes('mainImage')) codeEl.value = DEFAULT_SHADER;
       renderCreatorShaderPreview();
     } else {
       fileSec.classList.remove('hidden');
       codeSec.classList.remove('hidden');
-      if (codeEl.value.includes('mainImage') || !codeEl.value.trim()) codeEl.value = DEFAULT_HTML_TEMPLATE;
+      if (codeEl.value.includes('mainImage') || !codeEl.value.trim()) codeEl.value = DEFAULT_HTML;
       renderCreatorHtmlPreview();
     }
   }
@@ -690,15 +658,13 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
     stopCreatorShader();
     const stage = document.getElementById('creator-stage');
     if (!state.creator.previewUrl) {
-      stage.innerHTML = `<div class="stage-placeholder">${esc(t('stage_placeholder'))}</div>`;
+      stage.innerHTML = `<div class="stage-empty">${esc(t('stage_placeholder'))}</div>`;
       return;
     }
     const isGif = (state.creator.fileName || '').toLowerCase().endsWith('.gif');
-    if (isGif) {
-      stage.innerHTML = `<img id="creator-media-el" src="${esc(state.creator.previewUrl)}" alt="Preview" />`;
-    } else {
-      stage.innerHTML = `<video id="creator-media-el" src="${esc(state.creator.previewUrl)}" autoplay loop muted playsinline crossorigin="anonymous"></video>`;
-    }
+    stage.innerHTML = isGif
+      ? `<img src="${esc(state.creator.previewUrl)}" alt="" />`
+      : `<video src="${esc(state.creator.previewUrl)}" autoplay loop muted playsinline crossorigin="anonymous"></video>`;
   }
 
   function stopCreatorShader() {
@@ -720,12 +686,11 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
     const vertSrc = `attribute vec2 p; void main(){ gl_Position=vec4(p,0.0,1.0); }`;
     const fragSrc = `precision highp float; uniform vec2 iResolution; uniform float iTime; uniform vec2 iMouse;\n${fragBody}\nvoid main(){ vec4 c=vec4(0.0); mainImage(c, gl_FragCoord.xy); gl_FragColor=vec4(c.rgb,1.0); }`;
 
-    const compile = (type, src) => {
-      const s = gl.createShader(type);
+    const compile = (tp, src) => {
+      const s = gl.createShader(tp);
       gl.shaderSource(s, src);
       gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) return null;
-      return s;
+      return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
     };
     const vs = compile(gl.VERTEX_SHADER, vertSrc);
     const fs = compile(gl.FRAGMENT_SHADER, fragSrc);
@@ -764,10 +729,9 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
   function renderCreatorHtmlPreview() {
     stopCreatorShader();
     const stage = document.getElementById('creator-stage');
-    const code = document.getElementById('creator-code').value;
     const iframe = document.createElement('iframe');
     iframe.setAttribute('sandbox', 'allow-scripts');
-    iframe.srcdoc = code;
+    iframe.srcdoc = document.getElementById('creator-code').value;
     stage.innerHTML = '';
     stage.appendChild(iframe);
   }
@@ -777,45 +741,39 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
     out.width = 640;
     out.height = 360;
     const ctx = out.getContext('2d');
+    const v = document.querySelector('#creator-stage video');
+    const glc = document.getElementById('creator-gl-canvas');
 
-    const videoEl = document.querySelector('#creator-stage video');
-    const glCanvas = document.getElementById('creator-gl-canvas');
-
-    if (videoEl && videoEl.readyState >= 2) {
-      ctx.drawImage(videoEl, 0, 0, out.width, out.height);
+    if (v && v.readyState >= 2) {
+      ctx.drawImage(v, 0, 0, 640, 360);
       state.creator.thumbnailDataUrl = out.toDataURL('image/jpeg', 0.86);
       document.getElementById('creator-thumb-status').textContent = t('thumb_captured');
-      showToast(t('thumb_captured'), 'success');
+      showToast(t('thumb_captured'));
       return;
     }
-
-    if (glCanvas) {
-      ctx.drawImage(glCanvas, 0, 0, out.width, out.height);
+    if (glc) {
+      ctx.drawImage(glc, 0, 0, 640, 360);
       state.creator.thumbnailDataUrl = out.toDataURL('image/jpeg', 0.88);
       document.getElementById('creator-thumb-status').textContent = t('thumb_captured');
-      showToast(t('thumb_captured'), 'success');
+      showToast(t('thumb_captured'));
       return;
     }
-
-    showToast('Load a video or shader first to capture a thumbnail', 'error');
+    showToast(t('stage_placeholder'), 'error');
   }
 
   // =========================================================================
-  // Displays View
+  // Displays & Settings
   // =========================================================================
   function renderDisplays() {
     const stage = document.getElementById('monitor-stage');
     const list = document.getElementById('monitor-list');
-    const activeTarget = state.playback?.monitor_target || 'primary';
+    const target = state.playback?.monitor_target || 'primary';
 
     stage.innerHTML = state.monitors
       .map((m) => {
-        const selected =
-          activeTarget === 'all' ||
-          activeTarget === String(m.id) ||
-          (activeTarget === 'primary' && m.is_primary);
+        const active = target === 'all' || target === String(m.id) || (target === 'primary' && m.is_primary);
         return `
-          <button class="monitor-box ${selected ? 'active' : ''}" data-mon="${m.id}">
+          <button class="monitor-box ${active ? 'active' : ''}" data-mon="${m.id}">
             <span class="monitor-num">${m.id + 1}</span>
             <span>${esc(m.name)}</span>
             <span class="monitor-res">${m.width} × ${m.height}</span>
@@ -826,42 +784,32 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
 
     list.innerHTML = state.monitors
       .map((m) => {
-        const selected =
-          activeTarget === String(m.id) || (activeTarget === 'primary' && m.is_primary);
+        const active = target === String(m.id) || (target === 'primary' && m.is_primary);
         return `
           <div class="monitor-card">
             <div>
-              <div class="setting-name">${esc(m.name)}</div>
-              <div class="setting-desc">${m.width}×${m.height} · Offset (${m.x}, ${m.y})</div>
+              <div class="set-title">${esc(m.name)}</div>
+              <div class="set-sub">${m.width}×${m.height} · (${m.x}, ${m.y})</div>
             </div>
-            <button class="btn ${selected ? 'btn-primary' : 'btn-secondary'} btn-sm mon-select-btn" data-mon="${m.id}">
-              ${selected ? 'Active' : 'Use'}
+            <button class="btn ${active ? 'btn-white' : 'btn-subtle'} btn-sm mon-btn" data-mon="${m.id}">
+              ${active ? esc(t('mon_active')) : esc(t('mon_use'))}
             </button>
           </div>
         `;
       })
       .join('');
 
-    const bindSelect = (el) => {
+    const bind = (el) => {
       el.addEventListener('click', async () => {
-        const mon = el.getAttribute('data-mon');
-        try {
-          state.playback = await invoke('update_playback', { monitor_target: mon });
-          renderDisplays();
-          renderInspector();
-          showToast(`Display target updated`, 'success');
-        } catch (err) {
-          showToast(err.message, 'error');
-        }
+        state.playback = await invoke('update_playback', { monitor_target: el.getAttribute('data-mon') });
+        renderDisplays();
+        renderInspector();
       });
     };
-    stage.querySelectorAll('.monitor-box').forEach(bindSelect);
-    list.querySelectorAll('.mon-select-btn').forEach(bindSelect);
+    stage.querySelectorAll('.monitor-box').forEach(bind);
+    list.querySelectorAll('.mon-btn').forEach(bind);
   }
 
-  // =========================================================================
-  // Settings View
-  // =========================================================================
   function renderSettings() {
     const s = state.settings;
     if (!s) return;
@@ -875,7 +823,7 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
     document.getElementById('set-registry-url').value = s.workshop_registry_url || '';
   }
 
-  async function saveCurrentSettings() {
+  async function saveSettings() {
     if (!state.settings) return;
     const next = {
       ...state.settings,
@@ -892,22 +840,31 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
       state.settings = await invoke('update_settings', next);
       applyTranslations();
       renderAll();
-      showToast('Settings saved', 'success');
     } catch (e) {
       showToast(e.message, 'error');
     }
   }
 
   // =========================================================================
-  // UI Event Bindings
+  // Event Bindings
   // =========================================================================
-  function bindUIEvents() {
-    // Sidebar navigation
-    document.querySelectorAll('.nav-item').forEach((btn) => {
+  function bindEvents() {
+    // Frameless window drag & controls
+    document.querySelectorAll('[data-drag="true"]').forEach((el) => {
+      el.addEventListener('mousedown', (e) => {
+        if (e.button === 0 && e.detail === 1) invoke('win_drag');
+      });
+      el.addEventListener('dblclick', () => invoke('win_toggle_max'));
+    });
+    document.getElementById('win-min').addEventListener('click', () => invoke('win_minimize'));
+    document.getElementById('win-max').addEventListener('click', () => invoke('win_toggle_max'));
+    document.getElementById('win-close').addEventListener('click', () => invoke('win_close'));
+
+    // Slim rail navigation
+    document.querySelectorAll('.rail-btn[data-view]').forEach((btn) => {
       btn.addEventListener('click', () => switchView(btn.getAttribute('data-view')));
     });
 
-    // Global keyboard shortcuts
     window.addEventListener('keydown', (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -921,43 +878,39 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
       }
     });
 
-    // Quick Language Toggle in dock
     document.getElementById('btn-quick-lang').addEventListener('click', async () => {
       if (!state.settings) return;
-      const nextLang = state.settings.language === 'ru' ? 'en' : 'ru';
-      document.getElementById('set-language').value = nextLang;
-      await saveCurrentSettings();
+      document.getElementById('set-language').value = lang() === 'ru' ? 'en' : 'ru';
+      await saveSettings();
     });
 
-    // Dock controls
+    // Bottom player bar
     document.getElementById('dock-btn-pause').addEventListener('click', async () => {
       if (!state.playback) return;
-      state.playback = await invoke('update_playback', {
-        paused_manual: !state.playback.paused_manual,
-      });
-      renderEngineDock();
+      state.playback = await invoke('update_playback', { paused_manual: !state.playback.paused_manual });
+      renderStatusBar();
     });
 
     document.getElementById('dock-btn-mute').addEventListener('click', async () => {
       if (!state.playback) return;
-      const nextMuted = !state.playback.muted;
-      const vol = !nextMuted && state.playback.volume < 0.05 ? 0.5 : state.playback.volume;
-      state.playback = await invoke('update_playback', { muted: nextMuted, volume: vol });
-      renderEngineDock();
+      const muted = !state.playback.muted;
+      const volume = !muted && state.playback.volume < 0.05 ? 0.5 : state.playback.volume;
+      state.playback = await invoke('update_playback', { muted, volume });
+      renderStatusBar();
       syncInspectorControls();
     });
 
     document.getElementById('dock-btn-stop').addEventListener('click', async () => {
       state.playback = await invoke('stop_wallpaper');
-      renderEngineDock();
+      renderStatusBar();
       renderLibraryGrid();
       renderInspector();
     });
 
-    // Library filters & search
-    document.querySelectorAll('#library-type-filter .seg-btn').forEach((btn) => {
+    // Library
+    document.querySelectorAll('#library-type-filter .tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('#library-type-filter .seg-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('#library-type-filter .tab-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         state.libraryFilter = btn.getAttribute('data-filter');
         renderLibraryGrid();
@@ -969,7 +922,6 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
       renderLibraryGrid();
     });
 
-    // Import button
     document.getElementById('btn-import-file').addEventListener('click', async () => {
       try {
         const res = await invoke('pick_import_file');
@@ -978,76 +930,62 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
         applySnapshot(snap);
         state.selectedId = res.id;
         renderAll();
-        showToast(`Imported "${res.name}"`, 'success');
+        showToast(res.name);
       } catch (e) {
         showToast(e.message, 'error');
       }
     });
 
-    // Inspector controls
+    // Inspector
     document.getElementById('insp-btn-apply').addEventListener('click', () => {
       if (state.selectedId) applyWallpaperById(state.selectedId);
     });
-
     document.getElementById('insp-monitor-select').addEventListener('change', async (e) => {
       state.playback = await invoke('update_playback', { monitor_target: e.target.value });
       renderDisplays();
     });
-
     document.getElementById('insp-speed').addEventListener('input', async (e) => {
       const val = parseFloat(e.target.value);
-      document.getElementById('insp-speed-val').textContent = `${val.toFixed(2)}x`;
+      document.getElementById('insp-speed-val').textContent = `${val.toFixed(2)}×`;
       state.playback = await invoke('update_playback', { speed: val });
     });
-
     document.getElementById('insp-volume').addEventListener('input', async (e) => {
       const pct = parseInt(e.target.value, 10);
       document.getElementById('insp-vol-val').textContent = `${pct}%`;
-      state.playback = await invoke('update_playback', {
-        volume: pct / 100,
-        muted: pct === 0,
-      });
-      renderEngineDock();
+      state.playback = await invoke('update_playback', { volume: pct / 100, muted: pct === 0 });
+      renderStatusBar();
     });
-
-    document.querySelectorAll('#insp-fit-group .seg-btn').forEach((btn) => {
+    document.querySelectorAll('#insp-fit-group .tab-btn').forEach((btn) => {
       btn.addEventListener('click', async () => {
-        const fit = btn.getAttribute('data-fit');
-        state.playback = await invoke('update_playback', { fit_mode: fit });
+        state.playback = await invoke('update_playback', { fit_mode: btn.getAttribute('data-fit') });
         syncInspectorControls();
       });
     });
-
     document.getElementById('insp-btn-export').addEventListener('click', async () => {
       const wp = state.wallpapers.find((w) => w.id === state.selectedId);
       if (!wp) return;
       try {
         const res = await invoke('export_wallpaper', { wallpaper_id: wp.id, name: wp.name });
-        if (res && res.cancelled) return;
-        showToast(`Exported .aether → ${res.path}`, 'success');
+        if (res && !res.cancelled) showToast(`.aether → ${res.path}`);
       } catch (e) {
         showToast(e.message, 'error');
       }
     });
-
-    document.getElementById('insp-btn-share').addEventListener('click', async () => {
+    document.getElementById('insp-btn-share').addEventListener('click', () => {
       const wp = state.wallpapers.find((w) => w.id === state.selectedId);
       if (!wp) return;
-      await invoke('open_github_submission', {
+      invoke('open_github_submission', {
         name: wp.name,
         author: wp.author,
         type: wp.type,
         tags: wp.tags || [],
         description: wp.description || '',
       });
-      showToast('Opened GitHub Workshop submission', 'success');
     });
-
     document.getElementById('insp-btn-folder').addEventListener('click', () => {
       const wp = state.wallpapers.find((w) => w.id === state.selectedId);
       invoke('open_folder', { path: wp ? wp.dir_path : null });
     });
-
     document.getElementById('insp-btn-delete').addEventListener('click', async () => {
       const wp = state.wallpapers.find((w) => w.id === state.selectedId);
       if (!wp) return;
@@ -1057,27 +995,24 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
         applySnapshot(snap);
         lastPreviewId = null;
         renderAll();
-        showToast(`Deleted "${wp.name}"`, 'success');
       } catch (e) {
         showToast(e.message, 'error');
       }
     });
 
-    // Workshop events
+    // Workshop
     document.getElementById('workshop-search').addEventListener('input', (e) => {
       state.workshopQuery = e.target.value;
       renderWorkshopGrid();
     });
-
-    document.querySelectorAll('#workshop-tag-bar .tag-pill').forEach((pill) => {
-      pill.addEventListener('click', () => {
-        document.querySelectorAll('#workshop-tag-bar .tag-pill').forEach((p) => p.classList.remove('active'));
-        pill.classList.add('active');
-        state.workshopTag = pill.getAttribute('data-tag');
+    document.querySelectorAll('#workshop-tag-bar .tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#workshop-tag-bar .tab-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.workshopTag = btn.getAttribute('data-tag');
         renderWorkshopGrid();
       });
     });
-
     document.getElementById('btn-refresh-workshop').addEventListener('click', loadWorkshop);
     document.getElementById('btn-ws-go-create').addEventListener('click', () => switchView('create'));
     document.getElementById('btn-open-url-modal').addEventListener('click', openUrlModal);
@@ -1096,7 +1031,7 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
         state.selectedId = item.id;
         renderAll();
         switchView('library');
-        showToast(`Installed "${item.name}"`, 'success');
+        showToast(item.name);
       } catch (err) {
         showToast(err.message, 'error');
       } finally {
@@ -1104,11 +1039,10 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
       }
     });
 
-    // Creator Studio events
-    document.querySelectorAll('#creator-type-tabs .seg-btn').forEach((btn) => {
+    // Creator Studio
+    document.querySelectorAll('#creator-type-tabs .tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => switchCreatorType(btn.getAttribute('data-ctype')));
     });
-
     document.getElementById('btn-creator-pick-file').addEventListener('click', async () => {
       try {
         const res = await invoke('pick_creator_media', { kind: state.creator.type });
@@ -1125,21 +1059,17 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
         showToast(e.message, 'error');
       }
     });
-
-    let codeDebounce = null;
+    let codeTimer = null;
     document.getElementById('creator-code').addEventListener('input', () => {
-      clearTimeout(codeDebounce);
-      codeDebounce = setTimeout(() => {
+      clearTimeout(codeTimer);
+      codeTimer = setTimeout(() => {
         if (state.creator.type === 'shader') renderCreatorShaderPreview();
         else if (state.creator.type === 'html') renderCreatorHtmlPreview();
-      }, 280);
+      }, 260);
     });
-
     document.getElementById('btn-capture-thumb').addEventListener('click', captureCreatorThumbnail);
-
     document.getElementById('btn-creator-build').addEventListener('click', async () => {
       const btn = document.getElementById('btn-creator-build');
-      // Auto-capture thumbnail if user didn't click capture manually
       if (!state.creator.thumbnailDataUrl && (state.creator.type === 'video' || state.creator.type === 'shader')) {
         try {
           const out = document.createElement('canvas');
@@ -1157,57 +1087,43 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
           }
         } catch (_) {}
       }
-
-      const payload = {
-        name: document.getElementById('creator-name').value.trim(),
-        author: document.getElementById('creator-author').value.trim() || 'Fame Github',
-        description: document.getElementById('creator-desc').value.trim(),
-        type: state.creator.type,
-        tags: document
-          .getElementById('creator-tags')
-          .value.split(',')
-          .map((s) => s.trim())
-          .filter(Boolean),
-        source_file_path: state.creator.filePath,
-        shader_code: state.creator.type === 'shader' ? document.getElementById('creator-code').value : null,
-        html_code: state.creator.type === 'html' ? document.getElementById('creator-code').value : null,
-        thumbnail_data_url: state.creator.thumbnailDataUrl,
-        resolution: document.getElementById('creator-res').value.trim() || '1920x1080',
-        fps: parseInt(document.getElementById('creator-fps').value, 10) || 60,
-        export_package: document.getElementById('creator-export-pkg').checked,
-      };
-
       btn.disabled = true;
       try {
-        const res = await invoke('create_wallpaper', payload);
+        const res = await invoke('create_wallpaper', {
+          name: document.getElementById('creator-name').value.trim(),
+          author: document.getElementById('creator-author').value.trim() || 'Fame Github',
+          description: document.getElementById('creator-desc').value.trim(),
+          type: state.creator.type,
+          tags: document.getElementById('creator-tags').value.split(',').map((s) => s.trim()).filter(Boolean),
+          source_file_path: state.creator.filePath,
+          shader_code: state.creator.type === 'shader' ? document.getElementById('creator-code').value : null,
+          html_code: state.creator.type === 'html' ? document.getElementById('creator-code').value : null,
+          thumbnail_data_url: state.creator.thumbnailDataUrl,
+          resolution: document.getElementById('creator-res').value.trim() || '1920x1080',
+          fps: parseInt(document.getElementById('creator-fps').value, 10) || 60,
+          export_package: document.getElementById('creator-export-pkg').checked,
+        });
         const snap = await invoke('get_snapshot');
         applySnapshot(snap);
         state.selectedId = res.wallpaper.id;
         renderAll();
         switchView('library');
-        const suffix = res.exported_path ? ' (+ .aether exported)' : '';
-        showToast(`Created "${res.wallpaper.name}"${suffix}`, 'success');
+        showToast(res.wallpaper.name);
       } catch (e) {
         showToast(e.message, 'error');
       } finally {
         btn.disabled = false;
       }
     });
-
     document.getElementById('btn-creator-publish-gh').addEventListener('click', () => {
       invoke('open_github_submission', {
         name: document.getElementById('creator-name').value.trim() || 'My Live Wallpaper',
         author: document.getElementById('creator-author').value.trim() || 'Fame Github',
         type: state.creator.type,
-        tags: document
-          .getElementById('creator-tags')
-          .value.split(',')
-          .map((s) => s.trim())
-          .filter(Boolean),
+        tags: document.getElementById('creator-tags').value.split(',').map((s) => s.trim()).filter(Boolean),
         description: document.getElementById('creator-desc').value.trim(),
       });
     });
-
     document.getElementById('btn-creator-open-exports').addEventListener('click', () => {
       invoke('open_folder', { kind: 'exports' });
     });
@@ -1217,27 +1133,22 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
       state.playback = await invoke('update_playback', { monitor_target: 'all' });
       renderDisplays();
       renderInspector();
-      showToast('Spanning wallpaper across all displays', 'success');
     });
 
     // Settings
     ['set-auto-fs', 'set-auto-bat', 'set-mute-fs', 'set-mouse', 'set-autostart', 'set-tray', 'set-language'].forEach(
-      (id) => {
-        document.getElementById(id).addEventListener('change', saveCurrentSettings);
-      }
+      (id) => document.getElementById(id).addEventListener('change', saveSettings)
     );
     document.getElementById('btn-save-registry').addEventListener('click', async () => {
-      await saveCurrentSettings();
+      await saveSettings();
       loadWorkshop();
     });
-    document.getElementById('btn-open-wp-folder').addEventListener('click', () => {
-      invoke('open_folder', {});
-    });
+    document.getElementById('btn-open-wp-folder').addEventListener('click', () => invoke('open_folder', {}));
   }
 
   function switchView(viewName) {
     state.view = viewName;
-    document.querySelectorAll('.nav-item').forEach((b) => {
+    document.querySelectorAll('.rail-btn[data-view]').forEach((b) => {
       const active = b.getAttribute('data-view') === viewName;
       b.classList.toggle('active', active);
       b.setAttribute('aria-selected', String(active));
@@ -1250,8 +1161,7 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
   }
 
   function openUrlModal() {
-    const m = document.getElementById('modal-url');
-    m.classList.remove('hidden');
+    document.getElementById('modal-url').classList.remove('hidden');
     const inp = document.getElementById('modal-url-input');
     inp.value = '';
     setTimeout(() => inp.focus(), 20);
@@ -1261,17 +1171,17 @@ x.fillStyle=g; x.fillRect(0,0,c.width,c.height); })();
     document.getElementById('modal-url').classList.add('hidden');
   }
 
-  function showToast(message, type = 'info') {
+  function showToast(msg, type = 'info') {
     const stack = document.getElementById('toast-stack');
     const el = document.createElement('div');
     el.className = `toast ${type}`;
-    el.textContent = message;
+    el.textContent = msg;
     stack.appendChild(el);
     setTimeout(() => {
       el.style.opacity = '0';
-      el.style.transition = 'opacity 180ms ease';
-      setTimeout(() => el.remove(), 200);
-    }, 3200);
+      el.style.transition = 'opacity 160ms ease';
+      setTimeout(() => el.remove(), 180);
+    }, 2800);
   }
 
   function formatBytes(bytes) {
