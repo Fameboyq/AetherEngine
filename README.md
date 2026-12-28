@@ -6,10 +6,14 @@
 
 [![Rust](https://img.shields.io/badge/Built%20with-Rust-000000?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org/)
 [![Windows 10/11](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011%2024H2-0078D4?style=flat-square&logo=windows&logoColor=white)](#)
+[![Download .exe](https://img.shields.io/badge/Download-AetherEngine.exe%20(2.5%20MB)-FAFAFA?style=flat-square&logoColor=black)](https://github.com/Fameboyq/AetherEngine/releases/latest/download/AetherEngine.exe)
 [![License: MIT](https://img.shields.io/badge/License-MIT-38BDF8?style=flat-square)](LICENSE)
-[![Workshop](https://img.shields.io/badge/Workshop-Open%20Community-34D399?style=flat-square)](workshop/SUBMISSION_GUIDE.md)
 
-*0% GPU/CPU in games · Native Win32 `WorkerW` · 4K Video, GLSL Shaders & Interactive HTML · Built-in Open Workshop*
+*Single standalone `.exe` (~2.5 MB) · No installer or folders · 0% GPU/CPU in games · Native Win32 `WorkerW` · Built-in Community Workshop*
+
+### [Download `AetherEngine.exe` (Latest Release)](https://github.com/Fameboyq/AetherEngine/releases/latest/download/AetherEngine.exe)
+
+*Just download the single `.exe` file and double-click — everything (UI, 6 live wallpapers, 12 themes, Workshop) is embedded inside.*
 
 </div>
 
