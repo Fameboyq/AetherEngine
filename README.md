@@ -1,21 +1,24 @@
 <div align="center">
 
-<img src="assets/icon.png" alt="AetherEngine Icon" width="88" />
+<img src="assets/icon.png" alt="AetherEngine Icon" width="84" />
 
 # AetherEngine
 
-**Ultra-lightweight, open-source live wallpaper engine & community workshop for Windows — written in Rust.**
+**A 2.7 MB open-source live wallpaper engine & community workshop for Windows — written in Rust.**
 
-[![Rust](https://img.shields.io/badge/Built%20with-Rust-000000?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org/)
-[![Windows 10/11](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011%2024H2-0078D4?style=flat-square&logo=windows&logoColor=white)](#)
-[![Download .exe](https://img.shields.io/badge/Download-AetherEngine.exe%20(2.5%20MB)-FAFAFA?style=flat-square&logoColor=black)](https://github.com/Fameboyq/AetherEngine/releases/latest/download/AetherEngine.exe)
-[![License: MIT](https://img.shields.io/badge/License-MIT-38BDF8?style=flat-square)](LICENSE)
+[![Rust](https://img.shields.io/badge/Built%20with-Rust-09090B?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org/)
+[![Windows 10/11](https://img.shields.io/badge/Windows-10%20%2F%2011%2024H2-09090B?style=flat-square&logo=windows&logoColor=white)](#)
+[![Release](https://img.shields.io/github/v/release/Fameboyq/AetherEngine?style=flat-square&color=FAFAFA&labelColor=18181B)](https://github.com/Fameboyq/AetherEngine/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Fameboyq/AetherEngine/total?style=flat-square&color=22C55E&labelColor=18181B)](https://github.com/Fameboyq/AetherEngine/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-18181B?style=flat-square)](LICENSE)
 
-*Single standalone `.exe` (~2.5 MB) · No installer or folders · 0% GPU/CPU in games · Native Win32 `WorkerW` · Built-in Community Workshop*
+<h3>
+  <a href="https://github.com/Fameboyq/AetherEngine/releases/latest/download/AetherEngine.exe">⬇ Download AetherEngine.exe (2.7 MB · Single File · No Installer)</a>
+</h3>
 
-### [Download `AetherEngine.exe` (Latest Release)](https://github.com/Fameboyq/AetherEngine/releases/latest/download/AetherEngine.exe)
+<br />
 
-*Just download the single `.exe` file and double-click — everything (UI, 6 live wallpapers, 12 themes, Workshop) is embedded inside.*
+<img src="assets/demo.gif" alt="AetherEngine Demo — Live Shaders, 12 Themes, Open Workshop & 0% Game Auto-Pause" width="860" />
 
 </div>
 
@@ -23,86 +26,76 @@
 
 ## Why AetherEngine?
 
-Most live wallpaper apps either sit behind paywalls, bundle a heavy Chromium runtime, or break after Windows 11 24H2 updates. **AetherEngine** combines a tiny native **Rust + Win32** core with Windows' built-in hardware-accelerated **WebView2** surface and an **open GitHub-powered Community Workshop**.
+Most live wallpaper tools either live behind paywalls, ship a 150–300 MB Chromium bundle, or break on **Windows 11 24H2** desktop window-hierarchy changes.
 
-| Feature | AetherEngine | Traditional Paid Apps |
+**AetherEngine** packs a native **Rust + Win32** desktop host, a frameless monochrome UI with **12 themes**, **6 built-in 60 FPS wallpapers**, and an **open GitHub-powered Community Workshop** into a **single ~2.7 MB portable `.exe`** — no installer, no background updater, no telemetry.
+
+| | AetherEngine | Paid / Electron Alternatives |
 |---|---|---|
-| **Price & License** | 100% Free & Open Source (MIT) | Paid / Closed Source |
-| **Core Engine** | Native Rust + Win32 API | Heavy C++ / Electron bundles |
-| **Windows 11 24H2 Ready** | Native dual-path `Progman`/`WorkerW` | Often breaks on updates |
-| **Game Auto-Pause** | Instant `0%` render pause on fullscreen games & battery | Manual / high overhead |
-| **4K Video Streaming** | Custom `HTTP 206` chunked byte-range protocol | High RAM buffering |
-| **Community Workshop** | Open `.aether` packages + 1-click GitHub catalog | Platform-locked |
-| **Built-in Creator Studio** | Video frame capture, live GLSL editor & `.aether` packer | External editor required |
+| **Binary Size** | **~2.7 MB** single `.exe` | 150–400 MB+ installed |
+| **License & Cost** | **Free & MIT Open Source** | Paid / Closed Source |
+| **Windows 11 24H2** | **Dual-path `Progman`/`WorkerW`** | Often breaks after 24H2 |
+| **Fullscreen Games** | **0% GPU/CPU** (instant auto-pause) | Manual rules / overhead |
+| **4K Video Playback** | **Chunked `HTTP 206` byte-range stream** | Heavy RAM buffering |
+| **Community Workshop** | **Open `.aether` packages on GitHub** | Platform-locked |
+
+---
+
+## Real Desktop Preview (Windows 11)
+
+<div align="center">
+  <img src="assets/desktop_screenshot.jpg" alt="AetherEngine running behind Windows 11 desktop icons" width="860" />
+  <br />
+  <sub><em>AetherEngine rendering <b>Solar Telemetry HUD</b> natively behind Windows 11 desktop icons and taskbar.</em></sub>
+</div>
 
 ---
 
 ## Key Features
 
-- **Native Windows Desktop Attachment** — Cleanly embeds behind desktop icons on **Windows 10** and **Windows 11 (including 24H2)** with full multi-monitor support (individual displays or span across all screens).
-- **4K Video, GLSL Shaders & Interactive HTML** — Play `.mp4`, `.webm`, `.mkv`, `.gif`, GPU-accelerated Shadertoy-style GLSL fragment shaders, and interactive HTML5/Canvas scenes with smooth desktop cursor tracking.
-- **Smart Auto-Pause & Battery Saver** — Automatically detects DirectX/Vulkan exclusive fullscreen AND borderless fullscreen games (`SHQueryUserNotificationState` + foreground monitor bounds) to pause playback instantly.
-- **Built-in Community Workshop** — Browse, search, filter, and install community wallpapers in 1 click, or install directly from any `.aether` / `.mp4` URL.
-- **Creator Studio & `.aether` Packaging** — Drop in a video or write a live GLSL shader with real-time preview, snap a cover frame, build a portable `.aether` bundle to share with friends, and submit directly to the GitHub Workshop.
-- **Obsidian Precision UI + System Tray** — Clean, distraction-free studio interface with instant **English / Русский** switching, native Windows 11 dark titlebar, tray controls, and optional Start with Windows.
+- **Single Portable `.exe` (~2.7 MB)** — UI, icons, shaders, and Workshop client are embedded directly into one native Rust binary.
+- **Windows 10 & Windows 11 24H2 Native Attachment** — Handles both classic top-level `WorkerW` siblings and Windows 11 24H2's child `WorkerW` inside `Progman`, with multi-monitor targeting (`Primary`, specific display, or `Span All`).
+- **4K Video, GLSL Shaders & Interactive HTML** — Hardware-accelerated `.mp4`, `.webm`, `.mkv`, `.gif`, Shadertoy-compatible GLSL shaders, and interactive HTML5/Canvas scenes with live desktop cursor forwarding.
+- **Smart Auto-Pause & Battery Saver** — Detects exclusive DirectX/Vulkan fullscreen (`SHQueryUserNotificationState`) AND borderless fullscreen apps to freeze rendering (`0% GPU/CPU`) while gaming or on battery.
+- **Open Community Workshop** — 12 ready-to-install `.aether` community packages live in [`workshop/catalog.json`](workshop/catalog.json), direct URL install, built-in **Creator Studio** (video frame thumbnail capture + live GLSL editor + `.aether` packer), and 1-click GitHub submission.
+- **Frameless Studio UI + 12 Themes** — Default monochrome dark plus Catppuccin, Dracula, Tokyo Night, Vesper, Nord, Gruvbox Material, Everforest, Monokai, One Dark Pro, Solarized Dark, and Legacy Dark, plus instant **English / Русский** toggle.
 
 ---
 
-## Built-in Live Wallpapers (60 FPS Out of the Box)
+## How It Works Under the Hood
 
-1. **Aether Flow** — Deep-space fluid aurora GLSL shader with cursor magnetism
-2. **Solar Telemetry HUD** — Minimalist live clock, orbital geometry & horizon waveform
-3. **Obsidian Kinetic Grid** — Cursor-reactive tactile dot matrix
-4. **Ember Drift** — Volumetric glowing embers GLSL shader
-5. **Midnight Rain Glass** — Refracted rain-streaked glass with city bokeh
-6. **Deep Starfield Parallax** — Ultra-low-CPU interactive 3D starfield
+1. **Windows 11 24H2 `WorkerW` Attachment ([`src/desktop.rs`](src/desktop.rs))**
+   Sends `0x052C` to `Progman`, checks classic sibling `WorkerW` behind `SHELLDLL_DefView`, falls back to Windows 11 24H2's child `WorkerW` inside `Progman`, strips `WS_BORDER` / DWM borders (`DWMWA_BORDER_COLOR = DWMWA_COLOR_NONE`, `DWMNCRP_DISABLED`), and initializes WebView2 *before* `SetParent` to avoid cross-process COM deadlocks.
+2. **Low-RAM 4K Video Streaming ([`src/protocol.rs`](src/protocol.rs))**
+   A custom `aether://` protocol handler parses `HTTP Range` headers and returns `206 Partial Content` in 2 MB chunks directly from disk, enabling smooth looping/seeking of 4K videos without loading the file into RAM.
+3. **Zero-Overhead Fullscreen Detector ([`src/monitor.rs`](src/monitor.rs))**
+   Combines `SHQueryUserNotificationState` (`QUNS_RUNNING_D3D_FULL_SCREEN` / `QUNS_BUSY`) with borderless monitor-rect comparison and `GetSystemPowerStatus` to pause WebGL/video loops immediately.
 
 ---
 
 ## Build From Source
 
-### Prerequisites
-- Windows 10 or Windows 11 (WebView2 Runtime is pre-installed on Windows 11)
+### Requirements
+- Windows 10 or Windows 11 (WebView2 Runtime is built into Windows 11)
 - [Rust (stable MSVC)](https://rustup.rs/) + Visual Studio C++ Build Tools
 
-### Compile & Run
 ```powershell
 git clone https://github.com/Fameboyq/AetherEngine.git
 cd AetherEngine
-cargo run --release
+cargo build --release
 ```
 
-The standalone release binary will be created at:
-```text
-target/release/AetherEngine.exe
-```
+Output binary: `target/release/AetherEngine.exe`
 
 ---
 
-## Community Workshop & Sharing
+## Contributing & Workshop Submissions
 
-Want to share your own live wallpapers with the world?
-Read the [Workshop Submission Guide](workshop/SUBMISSION_GUIDE.md) or use the **Create & Share** tab right inside AetherEngine to export a `.aether` package and submit it via GitHub Issues / Pull Requests.
-
----
-
-## Architecture
-
-```text
-AetherEngine
-├── src/main.rs         # Event loop (tao), dual WebView2 orchestration & IPC router
-├── src/desktop.rs      # Win32 Progman/WorkerW attachment (Win10 + Win11 24H2), monitors, DWM dark frame
-├── src/monitor.rs      # Fullscreen game & battery auto-pause detector + process memory telemetry
-├── src/protocol.rs     # Custom aether:// server with HTTP 206 byte-range video streaming
-├── src/library.rs      # Local library manager, .aether ZIP pack/unpack & media importer
-├── src/workshop.rs     # GitHub Workshop catalog client, URL installer & submission builder
-├── src/builtins.rs     # 6 handcrafted zero-dependency WebGL/Canvas wallpapers
-├── src/tray.rs         # Native Windows system tray menu & procedural icon
-└── ui/                 # Obsidian Precision Studio UI (vanilla HTML/CSS/JS — zero Node.js build step)
-```
+Want to add your live wallpaper to the built-in Workshop?
+Open the **Create & Upload** tab inside AetherEngine to pack a `.aether` bundle, or check [`workshop/SUBMISSION_GUIDE.md`](workshop/SUBMISSION_GUIDE.md). Pull requests and stars are always welcome!
 
 ---
 
 ## License
 
-MIT License © 2026 **Fame Github**
+MIT License © 2026 [Fameboyq](https://github.com/Fameboyq)
